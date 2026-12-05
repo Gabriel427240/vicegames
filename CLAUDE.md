@@ -79,8 +79,8 @@ tests/
 
 Estado atual: Fase 0 em andamento (05/12/2026).
 
-- Feito: Next.js 15.5 + Tailwind v4, design tokens (`src/app/globals.css`), fontes Barlow Condensed (display) + Inter (texto), `Button` base, home provisória, schema Drizzle completo com RLS + migrações (`0000_inicial`, `0001_pgcrypto_e_trigger_perfil`), helpers de dinheiro e cifragem com testes, Vitest, Playwright, CI.
-- Falta: commit inicial e push para o GitHub, criar projetos no Supabase e na Vercel e preencher `.env.local`, aplicar migrações, seed de plataformas e gêneros, clientes Supabase (`src/lib/supabase`).
+- Feito: Next.js 15.5 + Tailwind v4, design tokens (`src/app/globals.css`), fontes Barlow Condensed (display) + Inter (texto), `Button` base, home provisória, schema Drizzle completo com RLS + migrações (`0000_inicial`, `0001_pgcrypto_e_trigger_perfil`), helpers de dinheiro e cifragem com testes, Vitest, Playwright, CI. Repositório no GitHub. Supabase: projeto `rockgames` em São Paulo (`sa-east-1`), migrações aplicadas, seed de plataformas e gêneros (`npm run db:seed`), clientes em `src/lib/supabase` + middleware de sessão.
+- Falta: criar o projeto na Vercel e configurar as variáveis lá; credenciais de teste do Mercado Pago e chave do Resend no `.env.local`.
 
 ## Ambiente local
 

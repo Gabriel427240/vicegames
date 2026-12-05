@@ -50,6 +50,32 @@ export function publicEnv(): PublicEnv {
   );
 }
 
+const supabasePublicSchema = publicSchema.pick({
+  NEXT_PUBLIC_SUPABASE_URL: true,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: true,
+});
+
+/** Só as variáveis públicas do Supabase, para os clientes não dependerem das outras integrações. */
+export function supabasePublicEnv() {
+  return parse(
+    supabasePublicSchema,
+    {
+      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    },
+    "Supabase",
+  );
+}
+
+/** Só a service role do Supabase (servidor). */
+export function supabaseServiceRoleKey(): string {
+  if (typeof window !== "undefined") {
+    throw new Error("supabaseServiceRoleKey() não pode ser usado no navegador.");
+  }
+  return parse(serverSchema.pick({ SUPABASE_SERVICE_ROLE_KEY: true }), process.env, "Supabase")
+    .SUPABASE_SERVICE_ROLE_KEY;
+}
+
 function parse<T extends z.ZodType>(schema: T, input: unknown, label: string): z.infer<T> {
   const result = schema.safeParse(input);
   if (!result.success) {
