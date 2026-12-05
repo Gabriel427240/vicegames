@@ -1,12 +1,14 @@
+import { Flame, Rocket } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FAMILY_META, FAMILY_ORDER } from "@/features/catalog/platform-meta";
 import { SearchBox } from "./search-box";
 
+/** Promoções e pré-venda também ficam à direita do cabeçalho no desktop. */
 const extraLinks = [
-  { href: "/promocoes", label: "Promoções" },
-  { href: "/pre-venda", label: "Pré-venda" },
-  { href: "/jogos", label: "Todos os jogos" },
+  { href: "/promocoes", label: "Promoções", mobileOnly: true },
+  { href: "/pre-venda", label: "Pré-venda", mobileOnly: true },
+  { href: "/jogos", label: "Todos os jogos", mobileOnly: false },
 ];
 
 export function SiteHeader() {
@@ -18,22 +20,50 @@ export function SiteHeader() {
       >
         Pular para o conteúdo
       </a>
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 sm:px-6">
-        <Link href="/" className="shrink-0">
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-2 sm:px-6">
+        {/* Esquerda: busca (desktop) */}
+        <div className="hidden min-w-0 md:block">
+          <SearchBox className="max-w-sm" />
+        </div>
+
+        {/* Centro: logo (encolhe ao rolar, ver .header-logo) */}
+        <Link href="/" className="col-start-2 shrink-0" aria-label="Vice Games, página inicial">
           <Image
             src="/logo/vice-games.png"
             alt="Vice Games"
             width={800}
             height={492}
             priority
-            sizes="96px"
-            className="h-12 w-auto sm:h-14"
+            sizes="112px"
+            className="header-logo h-12 w-auto sm:h-16"
           />
         </Link>
-        <SearchBox className="min-w-0 flex-1 md:max-w-xl" />
+
+        {/* Direita: atalhos de compra (desktop) */}
+        <div className="hidden items-center justify-end gap-2 md:flex">
+          <Link
+            href="/promocoes"
+            className="flex h-11 items-center gap-2 rounded-full border border-brand/50 px-4 font-display text-base font-bold text-brand uppercase transition-colors hover:bg-brand hover:text-brand-foreground"
+          >
+            <Flame className="size-4" aria-hidden="true" />
+            Promoções
+          </Link>
+          <Link
+            href="/pre-venda"
+            className="flex h-11 items-center gap-2 rounded-full border border-white/15 px-4 font-display text-base font-bold uppercase transition-colors hover:border-white/40"
+          >
+            <Rocket className="size-4" aria-hidden="true" />
+            Pré-venda
+          </Link>
+        </div>
+
+        {/* Celular: busca em largura total, logo abaixo do logo */}
+        <div className="col-span-3 md:hidden">
+          <SearchBox className="w-full" />
+        </div>
       </div>
-      <nav aria-label="Categorias" className="border-t border-border/60">
-        <ul className="mx-auto flex max-w-7xl [scrollbar-width:none] gap-1 overflow-x-auto px-2 sm:px-4 [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Categorias" className="header-nav border-t border-border/60">
+        <ul className="mx-auto flex max-w-7xl [scrollbar-width:none] md:justify-center gap-1 overflow-x-auto px-2 sm:px-4 [&::-webkit-scrollbar]:hidden">
           {FAMILY_ORDER.map((f) => (
             <li key={f} className="shrink-0">
               <Link
@@ -45,7 +75,7 @@ export function SiteHeader() {
             </li>
           ))}
           {extraLinks.map((l) => (
-            <li key={l.href} className="shrink-0">
+            <li key={l.href} className={l.mobileOnly ? "shrink-0 md:hidden" : "shrink-0"}>
               <Link
                 href={l.href}
                 className="flex h-11 items-center px-3 font-display text-base font-bold tracking-wide whitespace-nowrap text-muted uppercase hover:text-foreground"

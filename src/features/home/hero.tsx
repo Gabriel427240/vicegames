@@ -73,26 +73,28 @@ export function Hero({ games }: { games: GameCardData[] }) {
     >
       {/* Fundo: arte do jogo ativo com zoom lento */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        {games.map((g, i) => {
-          const src = g.artUrl ?? g.coverUrl;
-          if (!src) return null;
-          return (
-            <Image
-              key={g.slug}
-              src={src}
-              alt=""
-              fill
-              priority={i === 0}
-              loading={i === 0 ? undefined : "lazy"}
-              sizes="(min-width: 1280px) 1280px, 100vw"
-              className={cn(
-                "object-cover transition-[opacity,transform] duration-[1200ms] ease-out",
-                g.artUrl ? "object-[70%_center]" : "scale-125 blur-2xl",
-                i === active ? "scale-105 opacity-100" : "scale-100 opacity-0",
-              )}
-            />
-          );
-        })}
+        <div className="hero-parallax absolute inset-x-0 -top-[20%] bottom-0">
+          {games.map((g, i) => {
+            const src = g.artUrl ?? g.coverUrl;
+            if (!src) return null;
+            return (
+              <Image
+                key={g.slug}
+                src={src}
+                alt=""
+                fill
+                priority={i === 0}
+                loading={i === 0 ? undefined : "lazy"}
+                sizes="(min-width: 1280px) 1280px, 100vw"
+                className={cn(
+                  "object-cover transition-[opacity,transform] duration-[1200ms] ease-out",
+                  g.artUrl ? "object-[70%_center]" : "scale-125 blur-2xl",
+                  i === active ? "scale-105 opacity-100" : "scale-100 opacity-0",
+                )}
+              />
+            );
+          })}
+        </div>
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(12_8_24/0.96)_0%,rgb(12_8_24/0.82)_38%,rgb(12_8_24/0.25)_70%,rgb(12_8_24/0.55)_100%)]" />
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(12_8_24/0.95),transparent_45%)]" />
         <div className="absolute -bottom-24 left-1/3 h-48 w-2/3 rounded-full bg-violet/40 blur-3xl" />

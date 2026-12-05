@@ -121,7 +121,85 @@
   to { width: 100%; }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-14px); }
+
+/*
+ * Interações de rolagem: animações nativas ligadas ao scroll (sem JS).
+ * Navegadores sem suporte ou com "reduzir movimento" mostram tudo parado e visível.
+ */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes logo-shrink {
+  to { height: 2.5rem; }
+}
+
+@keyframes nav-collapse {
+  to { max-height: 0; opacity: 0; border-top-color: transparent; }
+}
+
+@keyframes hero-parallax {
+  to { transform: translateY(18%) scale(1.04); }
+}
+
+@keyframes fan-in {
+  from { transform: translateX(0) rotate(0deg) translateZ(var(--fz, 0px)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Logo do cabeçalho encolhe nos primeiros 140px de rolagem. */
+    .header-logo {
+      animation: logo-shrink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 140px;
+    }
+
+    /* Celular: a linha de categorias recolhe ao rolar (sobra mais tela; a busca fica). */
+    @media (max-width: 767px) {
+      .header-nav {
+        max-height: 2.8rem;
+        overflow: hidden;
+        animation: nav-collapse linear both;
+        animation-timeline: scroll(root);
+        animation-range: 60px 200px;
+      }
+    }
+
+    /* Arte do hero desce mais devagar que a página. */
+    .hero-parallax {
+      animation: hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 800px;
+    }
+
+    /* Seção aparece ao entrar na tela. */
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+
+    /* Capas dos blocos de plataforma se abrem em leque ao entrar na tela. */
+    .fan-card {
+      animation: fan-in linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+
+    /* Grades: cada card entra um pouco depois do anterior.
+       Só a partir de sm: no celular as vitrines rolam na horizontal (outro eixo). */
+    @media (min-width: 640px) {
+      .reveal-stagger > * {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+      .reveal-stagger > :nth-child(5n + 2) { animation-range: entry 6% entry 66%; }
+      .reveal-stagger > :nth-child(5n + 3) { animation-range: entry 12% entry 72%; }
+      .reveal-stagger > :nth-child(5n + 4) { animation-range: entry 18% entry 78%; }
+      .reveal-stagger > :nth-child(5n + 5) { animation-range: entry 24% entry 84%; }
+    }
+  }
 }
