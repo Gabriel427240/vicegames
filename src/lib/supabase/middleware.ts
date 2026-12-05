@@ -8,6 +8,10 @@ export async function updateSession(request: NextRequest) {
   // Sem Supabase configurado (CI, build local): segue sem sessão.
   if (!url || !anonKey) return NextResponse.next({ request });
 
+  // Visitante sem sessão: nada a renovar, evita uma chamada ao Supabase por página.
+  const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+  if (!hasSession) return NextResponse.next({ request });
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, anonKey, {
