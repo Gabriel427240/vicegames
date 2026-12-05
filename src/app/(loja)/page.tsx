@@ -28,7 +28,7 @@ export default function HomePage() {
           src="/logo/vice-games.png"
           alt="Vice Games"
           width={800}
-          height={485}
+          height={492}
           priority
           sizes="(min-width: 640px) 360px, 280px"
           className="h-auto w-[280px] sm:w-[360px]"

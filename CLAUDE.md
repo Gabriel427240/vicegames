@@ -26,7 +26,7 @@ ockgames`, o repositório e o projeto do Supabase (`rockgames`) mantêm o nome a
 
 ## Identidade visual
 
-- Logo original em `Logo/` (PNG 1254×1254 com fundo preto, sem transparência). Versão recortada com fundo transparente em `public/logo/vice-games.png` (800×485): controles de PlayStation, Xbox e Switch atrás de "VICE GAMES" com estrela.
+- Logo original em `Logo/` (PNG 1254×1254 com fundo preto, sem transparência). Versão recortada com fundo transparente em `public/logo/vice-games.png` (800×492): controles genéricos (sem símbolos de marcas) atrás de "VICE GAMES" com estrela. Não usar logos de PlayStation, Xbox ou Nintendo na identidade da loja.
 - Cores da logo: amarelo `#FCC400` (cor de ação/destaque), branco `#FFFFFF`, preto `#000000`.
 - Tema escuro: fundo quase preto, amarelo só para ação (botões, preço no Pix, selos). Tipografia display condensada e pesada, combinando com a logo.
 - Direção: "palco de show" — palco 3D no hero da home, luz de show, cards com tilt 3D no hover.
