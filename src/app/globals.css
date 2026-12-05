@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 /*
- * Design tokens da Rock Games.
- * Tema único escuro. Amarelo (#FCB400) só para ação: botões, preço no Pix, selos.
+ * Design tokens da Vice Games.
+ * Tema único escuro. Amarelo (#FCC400) só para ação: botões, preço no Pix, selos.
  */
 @theme {
   /* Marca */
-  --color-brand: #fcb400;
-  --color-brand-hover: #ffc633;
-  --color-brand-press: #e0a000;
+  --color-brand: #fcc400;
+  --color-brand-hover: #ffd23d;
+  --color-brand-press: #e0ac00;
   --color-brand-foreground: #000000;
 
   /* Superfícies (fundo quase preto, camadas levemente mais claras) */
