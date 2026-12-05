@@ -1,0 +1,89 @@
+# Rock Games — contexto do projeto
+
+Loja online de jogos digitais (chaves e códigos oficiais, gift cards, assinaturas) para PlayStation, Xbox, Nintendo Switch e PC. Público: Brasil, preços em R$, interface em português, mobile-first.
+
+Plano completo (arquitetura, páginas, modelo de dados, roadmap): https://claude.ai/artifact/HHHzMmFUB8NBzYSNQTKGPW
+Site de referência: https://herogames.com.br/ (herdar a lógica de venda, superar visual, performance e confiança).
+Repositório: https://github.com/Gabriel427240/rockgamessite
+
+## Decisões confirmadas
+
+- Só produtos digitais (sem mídia física, sem frete). Confirmado em 05/12/2026.
+- Ainda não há conta PJ (CNPJ) no Mercado Pago. Desenvolver com credenciais de teste; a conta PJ é pré-requisito para vender de verdade (Fase 2/lançamento).
+
+## Stack
+
+- Next.js 15 (App Router) + TypeScript (strict)
+- Tailwind CSS + shadcn/ui
+- 3D e animação: React Three Fiber + drei, GSAP (ScrollTrigger), Lenis
+- Estado e formulários: Zustand (carrinho), React Hook Form + Zod
+- Supabase (Postgres, Auth, Storage, RLS) + Drizzle ORM (migrações versionadas)
+- Pagamento: Mercado Pago, Checkout Transparente (Pix + cartão)
+- E-mail: Resend + React Email
+- Testes: Vitest (unitário), Playwright (e2e). CI no GitHub Actions. Deploy na Vercel.
+
+## Identidade visual
+
+- Logos originais em `Logo/` (PNG com fundo transparente). Versões recortadas e otimizadas em `public/logo/` (`rock-games.png` é a principal, "Controle e Estrela").
+- Cores da logo: amarelo `#FCB400` (cor de ação/destaque), branco `#FFFFFF`, preto `#000000`.
+- Tema escuro: fundo quase preto, amarelo só para ação (botões, preço no Pix, selos). Tipografia display condensada e pesada, combinando com a logo.
+- Direção: "rock de arena" — palco 3D no hero da home, luz de show, cards com tilt 3D no hover.
+- Para decisões de UI/UX, usar a skill `ui-ux-pro-max` (em `.claude/skills/`) quando estiver instalada.
+
+## Regras de performance (obrigatórias)
+
+- Cena 3D sempre com `dynamic import`, depois do conteúdo, com imagem estática de fallback.
+- Versão estática para `prefers-reduced-motion`, economia de dados e celulares fracos.
+- Modelos glTF com Draco, texturas KTX2, cena inteira até ~1,5 MB.
+- Metas: LCP < 2,5 s, CLS < 0,1, INP < 200 ms no 4G.
+- Nada de 3D no carrinho, checkout e área do cliente.
+
+## Regras de negócio e segurança
+
+- Preço, cupom e total sempre calculados no servidor. O front só exibe.
+- Preços em centavos (inteiro) no banco.
+- A chave só é liberada após o webhook do Mercado Pago confirmar o pagamento (validar assinatura, processar de forma idempotente).
+- Chaves cifradas no banco (pgcrypto), reveladas só ao dono do pedido, com registro em `audit_logs`.
+- RLS em toda tabela com dado de cliente. Escrita em preços, estoque e pedidos só no servidor.
+- Vender apenas chaves oficiais de distribuidores autorizados. Nunca contas compartilhadas.
+- Segredos só em `.env.local` e na Vercel. Nunca commitar `.env*` (exceto `.env.example` sem valores).
+
+## Estrutura de pastas
+
+```text
+src/
+  app/            (loja)/, (conta)/, admin/, api/
+  components/     ui/, three/, motion/
+  features/       catalog, cart, checkout, orders, admin
+  lib/            supabase, payments, email, crypto, utils
+  db/             schema Drizzle, migrações, seed
+  styles/
+public/           logo, modelos .glb, imagens
+tests/
+.github/workflows/
+```
+
+## Fluxo Git
+
+- `main` sempre publicável. Trabalho em branches curtas: `feat/...`, `fix/...`, `chore/...`.
+- Conventional Commits em português (`feat: hero 3D da home`).
+- PR para `main` roda lint, typecheck, testes e build. Merge na `main` publica.
+
+## Roadmap do MVP (~7 semanas)
+
+0. Fundação: repo, CI, Tailwind e design system, schema, Supabase e Vercel.
+1. Vitrine: home com hero 3D, catálogo com filtros, produto, busca, plataformas.
+2. Compra: carrinho, checkout Pix/cartão, webhook, entrega da chave, e-mails. Portão: compra de teste ponta a ponta com Pix.
+3. Gestão: admin, área do cliente, cupons, ofertas relâmpago. Portão: Web Vitals na meta e checklist legal.
+4. Lançamento: e2e, SEO, LGPD, performance, go-live.
+
+Estado atual: Fase 0 em andamento (05/12/2026).
+
+- Feito: Next.js 15.5 + Tailwind v4, design tokens (`src/app/globals.css`), fontes Barlow Condensed (display) + Inter (texto), `Button` base, home provisória, schema Drizzle completo com RLS + migrações (`0000_inicial`, `0001_pgcrypto_e_trigger_perfil`), helpers de dinheiro e cifragem com testes, Vitest, Playwright, CI.
+- Falta: commit inicial e push para o GitHub, criar projetos no Supabase e na Vercel e preencher `.env.local`, aplicar migrações, seed de plataformas e gêneros, clientes Supabase (`src/lib/supabase`).
+
+## Ambiente local
+
+- Projeto em `D:\rockgames` (fora do OneDrive). O disco C: está quase cheio: mantenha caches e arquivos pesados no D:.
+- Cache do npm em `D:\npm-cache`. Navegadores do Playwright em `D:\ms-playwright` (variável de usuário `PLAYWRIGHT_BROWSERS_PATH`).
+- O npm bloqueia scripts de instalação: depois de `npm ci`, rode `npm approve-scripts esbuild` se o Vitest ou o drizzle-kit reclamarem do esbuild.
