@@ -30,7 +30,7 @@ ockgames`, o repositório e o projeto do Supabase (`rockgames`) mantêm o nome a
 - Cores da logo: amarelo `#FCC400` (cor de ação/destaque), branco `#FFFFFF`, preto `#000000`.
 - Tema escuro: fundo quase preto, amarelo só para ação (botões, preço no Pix, selos). Tipografia display condensada e pesada, combinando com a logo.
 - Direção: "noite de show" — fundo violeta-noite com luzes de neon (magenta/âmbar), vidro translúcido, capas reais dos jogos. Hero da home = carrossel de destaques (arte larga ao fundo + fila 3D de capas em CSS). Escolhido pelo dono em 05/12/2026, após testar "capas flutuando" e "limpo". Não voltar à estrela 3D.
-- 3D feito em CSS (perspective/transform), sem WebGL. Interações de rolagem com animações nativas (`animation-timeline`) em `globals.css`: cabeçalho compacto, parallax do hero, revelação de seções, leque das plataformas. Sempre com fallback estático e respeito a `prefers-reduced-motion`.
+- 3D feito em CSS (perspective/transform), sem WebGL. Sem animações ligadas à rolagem: testadas e descartadas pelo dono em 05/12/2026 (não agregaram e pesaram). Evitar `background-attachment: fixed` e `backdrop-blur` em muitos elementos: travam a rolagem.
 - Logo centralizado no cabeçalho; busca à esquerda e atalhos à direita no desktop.
 - Capas em `public/capas/<slug>-capa.*` (3:4) e `<slug>-arte.*` (larga); o seed demo grava em `cover_url` e `gallery[0]`.
 - Para decisões de UI/UX, usar a skill `ui-ux-pro-max` (em `.claude/skills/`) quando estiver instalada.

@@ -52,7 +52,7 @@ export default async function HomePage() {
       <Hero games={heroGames} />
 
       <section aria-label="Por que comprar na Vice Games">
-        <ul className="reveal-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {benefits.map(({ icon: Icon, title, text }) => (
             <li
               key={title}
@@ -97,7 +97,7 @@ export default async function HomePage() {
       />
 
       <section aria-labelledby="plataformas" className="flex flex-col gap-4">
-        <div className="reveal">
+        <div>
           <p className="font-display text-sm font-extrabold tracking-widest text-brand uppercase">
             Escolha seu time
           </p>
@@ -105,7 +105,7 @@ export default async function HomePage() {
             Plataformas
           </h2>
         </div>
-        <ul className="reveal-stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {FAMILY_ORDER.map((f, i) => {
             const covers = familyCovers[i] ?? [];
             const accent = FAMILY_META[f].accent;
@@ -126,7 +126,7 @@ export default async function HomePage() {
                       {covers.map((g, j) => (
                         <span
                           key={g.slug}
-                          className="fan-card absolute aspect-[3/4] h-full overflow-hidden rounded-lg border border-white/20 shadow-[0_20px_40px_-10px_rgb(0_0_0/0.7)] [transform:translateX(var(--fx))_rotate(var(--fr))_translateZ(var(--fz))]"
+                          className="absolute aspect-[3/4] h-full overflow-hidden rounded-lg border border-white/20 shadow-[0_20px_40px_-10px_rgb(0_0_0/0.7)] [transform:translateX(var(--fx))_rotate(var(--fr))_translateZ(var(--fz))]"
                           style={{
                             ["--fx" as string]: `${(j - (covers.length - 1) / 2) * 38}%`,
                             ["--fr" as string]: `${(j - (covers.length - 1) / 2) * 8}deg`,
@@ -153,7 +153,7 @@ export default async function HomePage() {
       <Shelf title="Pré-venda" eyebrow="Garanta antes" href="/pre-venda" games={preorders} />
 
       {genres.length > 0 && (
-        <section aria-labelledby="generos" className="reveal flex flex-col gap-4">
+        <section aria-labelledby="generos" className="flex flex-col gap-4">
           <h2 id="generos" className="font-display-heavy text-3xl sm:text-4xl">
             Por gênero
           </h2>

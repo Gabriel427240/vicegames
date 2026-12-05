@@ -21,7 +21,7 @@ export function GameCard({ game, rank, priority, className }: Props) {
 
   return (
     <article className={cn("group relative", className)}>
-      <TiltCard className="overflow-hidden rounded-2xl border border-white/10 bg-surface/70 backdrop-blur transition-[border-color,box-shadow] duration-300 group-hover:border-brand/60 group-hover:shadow-glow">
+      <TiltCard className="overflow-hidden rounded-2xl border border-white/10 bg-surface/85 transition-[border-color,box-shadow] duration-300 group-hover:border-brand/60 group-hover:shadow-glow">
         <div className="relative">
           <GameCover
             slug={game.slug}

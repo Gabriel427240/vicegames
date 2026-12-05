@@ -73,7 +73,7 @@ export function Hero({ games }: { games: GameCardData[] }) {
     >
       {/* Fundo: arte do jogo ativo com zoom lento */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <div className="hero-parallax absolute inset-x-0 -top-[20%] bottom-0">
+        <div className="absolute inset-0">
           {games.map((g, i) => {
             const src = g.artUrl ?? g.coverUrl;
             if (!src) return null;

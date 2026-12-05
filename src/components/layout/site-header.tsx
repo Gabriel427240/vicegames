@@ -26,7 +26,7 @@ export function SiteHeader() {
           <SearchBox className="max-w-sm" />
         </div>
 
-        {/* Centro: logo (encolhe ao rolar, ver .header-logo) */}
+        {/* Centro: logo */}
         <Link href="/" className="col-start-2 shrink-0" aria-label="Vice Games, página inicial">
           <Image
             src="/logo/vice-games.png"
@@ -35,7 +35,7 @@ export function SiteHeader() {
             height={492}
             priority
             sizes="112px"
-            className="header-logo h-12 w-auto sm:h-16"
+            className="h-12 w-auto sm:h-16"
           />
         </Link>
 
@@ -62,7 +62,7 @@ export function SiteHeader() {
           <SearchBox className="w-full" />
         </div>
       </div>
-      <nav aria-label="Categorias" className="header-nav border-t border-border/60">
+      <nav aria-label="Categorias" className="border-t border-border/60">
         <ul className="mx-auto flex max-w-7xl [scrollbar-width:none] md:justify-center gap-1 overflow-x-auto px-2 sm:px-4 [&::-webkit-scrollbar]:hidden">
           {FAMILY_ORDER.map((f) => (
             <li key={f} className="shrink-0">

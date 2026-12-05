@@ -7,7 +7,7 @@ export function GameGrid({ games, className }: { games: GameCardData[]; classNam
   return (
     <ul
       className={cn(
-        "reveal-stagger grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5",
+        "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5",
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function Shelf({
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
-      <div className="reveal flex items-end justify-between gap-4">
+      <div className="flex items-end justify-between gap-4">
         <div>
           {eyebrow && (
             <p className="font-display text-sm font-extrabold tracking-widest text-brand uppercase">
@@ -64,7 +64,7 @@ export function Shelf({
           )}
         </div>
       </div>
-      <ul className="reveal-stagger -mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5 [&::-webkit-scrollbar]:hidden">
+      <ul className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5 [&::-webkit-scrollbar]:hidden">
         {games.map((g, i) => (
           <li
             key={g.slug}
