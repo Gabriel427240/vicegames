@@ -1,4 +1,4 @@
-# Rock Games — contexto do projeto
+# Vice Games — contexto do projeto
 
 Loja online de jogos digitais (chaves e códigos oficiais, gift cards, assinaturas) para PlayStation, Xbox, Nintendo Switch e PC. Público: Brasil, preços em R$, interface em português, mobile-first.
 
@@ -9,6 +9,8 @@ Repositório: https://github.com/Gabriel427240/rockgamessite
 ## Decisões confirmadas
 
 - Só produtos digitais (sem mídia física, sem frete). Confirmado em 05/12/2026.
+- Nome da loja: **Vice Games** (antes Rock Games). Trocado em 05/12/2026. A pasta local `D:
+ockgames`, o repositório e o projeto do Supabase (`rockgames`) mantêm o nome antigo.
 - Ainda não há conta PJ (CNPJ) no Mercado Pago. Desenvolver com credenciais de teste; a conta PJ é pré-requisito para vender de verdade (Fase 2/lançamento).
 
 ## Stack
@@ -24,10 +26,10 @@ Repositório: https://github.com/Gabriel427240/rockgamessite
 
 ## Identidade visual
 
-- Logos originais em `Logo/` (PNG com fundo transparente). Versões recortadas e otimizadas em `public/logo/` (`rock-games.png` é a principal, "Controle e Estrela").
-- Cores da logo: amarelo `#FCB400` (cor de ação/destaque), branco `#FFFFFF`, preto `#000000`.
+- Logo original em `Logo/` (PNG 1254×1254 com fundo preto, sem transparência). Versão recortada com fundo transparente em `public/logo/vice-games.png` (800×485): controles de PlayStation, Xbox e Switch atrás de "VICE GAMES" com estrela.
+- Cores da logo: amarelo `#FCC400` (cor de ação/destaque), branco `#FFFFFF`, preto `#000000`.
 - Tema escuro: fundo quase preto, amarelo só para ação (botões, preço no Pix, selos). Tipografia display condensada e pesada, combinando com a logo.
-- Direção: "rock de arena" — palco 3D no hero da home, luz de show, cards com tilt 3D no hover.
+- Direção: "palco de show" — palco 3D no hero da home, luz de show, cards com tilt 3D no hover.
 - Para decisões de UI/UX, usar a skill `ui-ux-pro-max` (em `.claude/skills/`) quando estiver instalada.
 
 ## Regras de performance (obrigatórias)

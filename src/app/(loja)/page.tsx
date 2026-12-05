@@ -25,10 +25,10 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
       <section className="flex flex-1 flex-col items-center justify-center gap-8 py-12 text-center">
         <Image
-          src="/logo/rock-games.png"
-          alt="Rock Games"
+          src="/logo/vice-games.png"
+          alt="Vice Games"
           width={800}
-          height={428}
+          height={485}
           priority
           sizes="(min-width: 640px) 360px, 280px"
           className="h-auto w-[280px] sm:w-[360px]"
@@ -53,7 +53,7 @@ export default function HomePage() {
       </section>
 
       <section
-        aria-label="Por que comprar na Rock Games"
+        aria-label="Por que comprar na Vice Games"
         className="grid grid-cols-1 gap-3 pb-12 sm:grid-cols-2 lg:grid-cols-4"
       >
         {benefits.map(({ icon: Icon, title, text }) => (

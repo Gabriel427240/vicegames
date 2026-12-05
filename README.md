@@ -1,4 +1,4 @@
-# Rock Games
+# Vice Games
 
 Loja online de jogos digitais (chaves e códigos oficiais, gift cards e assinaturas) para PlayStation, Xbox, Nintendo Switch e PC.
 

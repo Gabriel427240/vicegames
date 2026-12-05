@@ -19,16 +19,16 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: {
-    default: "Rock Games | Jogos digitais com entrega imediata",
-    template: "%s | Rock Games",
+    default: "Vice Games | Jogos digitais com entrega imediata",
+    template: "%s | Vice Games",
   },
   description:
     "Chaves e códigos oficiais para PlayStation, Xbox, Nintendo Switch e PC. Pague no Pix ou cartão e receba na hora.",
-  applicationName: "Rock Games",
+  applicationName: "Vice Games",
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    siteName: "Rock Games",
+    siteName: "Vice Games",
   },
 };
 
