@@ -1,5 +1,7 @@
 import { BadgeCheck, Headset, Mail, Zap } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { TiltCard } from "@/components/motion/tilt-card";
 import { Countdown } from "@/components/motion/countdown";
 import { Shelf } from "@/features/catalog/components/game-grid";
 import { FAMILY_META, FAMILY_ORDER } from "@/features/catalog/platform-meta";
@@ -21,7 +23,7 @@ export default async function HomePage() {
     shelf({ ofertas: true, ordem: "desconto" }, 5),
     shelf({ preVenda: true, ordem: "lancamento" }, 5),
     getGenres(),
-    ...FAMILY_ORDER.map((f) => shelf({ plataforma: f }, 5)),
+    ...FAMILY_ORDER.map((f) => shelf({ plataforma: f }, 12)),
   ]);
 
   const flash = highlights.filter((g) => g.flashEndsAt);
@@ -30,19 +32,34 @@ export default async function HomePage() {
     .sort()
     .at(0);
   const featured = highlights.filter((g) => !g.flashEndsAt).slice(0, 5);
+  // Capas dos blocos de plataforma: sem repetir o mesmo jogo entre plataformas.
+  const usedCovers = new Set<string>();
+  const familyCovers = FAMILY_ORDER.map((_, i) => {
+    const pool = (byFamily[i] ?? []).filter((g) => g.coverUrl);
+    const fresh = pool.filter((g) => !usedCovers.has(g.slug));
+    const pick = [...fresh, ...pool.filter((g) => usedCovers.has(g.slug))].slice(0, 3);
+    pick.forEach((g) => usedCovers.add(g.slug));
+    return pick;
+  });
+  // Hero: jogos com arte, priorizando ofertas relâmpago e destaques.
+  const heroGames = [...flash, ...highlights.filter((g) => !g.flashEndsAt)]
+    .filter((g) => g.artUrl && g.coverUrl)
+    .slice(0, 6);
 
   return (
     <div className="flex flex-col gap-14 pb-8">
-      <Hero />
+      <Hero games={heroGames} />
 
       <section aria-label="Por que comprar na Vice Games">
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {benefits.map(({ icon: Icon, title, text }) => (
             <li
               key={title}
-              className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4"
+              className="glass flex items-start gap-3 rounded-2xl p-4"
             >
-              <Icon className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/15 text-brand">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
               <div>
                 <p className="font-display text-base font-bold uppercase">{title}</p>
                 <p className="text-sm text-muted">{text}</p>
@@ -78,15 +95,57 @@ export default async function HomePage() {
         ranked
       />
 
-      {FAMILY_ORDER.map((f, i) => (
-        <Shelf
-          key={f}
-          title={FAMILY_META[f].label}
-          eyebrow="Vitrine"
-          href={`/plataforma/${f}`}
-          games={byFamily[i] ?? []}
-        />
-      ))}
+      <section aria-labelledby="plataformas" className="flex flex-col gap-4">
+        <div>
+          <p className="font-display text-sm font-extrabold tracking-widest text-brand uppercase">
+            Escolha seu time
+          </p>
+          <h2 id="plataformas" className="font-display-heavy text-3xl sm:text-4xl">
+            Plataformas
+          </h2>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {FAMILY_ORDER.map((f, i) => {
+            const covers = familyCovers[i] ?? [];
+            const accent = FAMILY_META[f].accent;
+            return (
+              <li key={f}>
+                <TiltCard className="overflow-hidden rounded-2xl border border-white/10">
+                  <Link
+                    href={`/plataforma/${f}`}
+                    className="relative flex aspect-[4/5] flex-col justify-end p-4 sm:aspect-[5/6]"
+                    style={{
+                      background: `radial-gradient(120% 90% at 50% 0%, ${accent}cc, transparent 65%), linear-gradient(180deg, ${accent}33, #0c0818)`,
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-[8%] flex h-[58%] justify-center [transform-style:preserve-3d]"
+                    >
+                      {covers.map((g, j) => (
+                        <span
+                          key={g.slug}
+                          className="absolute aspect-[3/4] h-full overflow-hidden rounded-lg border border-white/20 shadow-[0_20px_40px_-10px_rgb(0_0_0/0.7)] transition-transform duration-500"
+                          style={{
+                            transform: `translateX(${(j - (covers.length - 1) / 2) * 38}%) rotate(${(j - (covers.length - 1) / 2) * 8}deg) translateZ(${j === 1 ? 30 : 0}px)`,
+                            zIndex: j === 1 ? 2 : 1,
+                          }}
+                        >
+                          <Image src={g.coverUrl!} alt="" fill sizes="140px" className="object-cover" />
+                        </span>
+                      ))}
+                    </span>
+                    <span className="relative font-display-heavy text-2xl sm:text-3xl">
+                      {FAMILY_META[f].label}
+                    </span>
+                    <span className="relative text-sm text-white/75">Ver jogos →</span>
+                  </Link>
+                </TiltCard>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       <Shelf title="Pré-venda" eyebrow="Garanta antes" href="/pre-venda" games={preorders} />
 
@@ -100,7 +159,7 @@ export default async function HomePage() {
               <li key={g.slug}>
                 <Link
                   href={`/jogos?genero=${g.slug}`}
-                  className="flex h-11 items-center rounded-full border border-border bg-surface px-5 font-display text-base font-bold uppercase hover:border-brand hover:text-brand"
+                  className="glass flex h-11 items-center rounded-full px-5 font-display text-base font-bold uppercase transition-colors hover:border-brand hover:text-brand"
                 >
                   {g.name}
                 </Link>

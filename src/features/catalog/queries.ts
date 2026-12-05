@@ -76,6 +76,7 @@ type CardRow = {
   slug: string;
   title: string;
   cover_url: string | null;
+  art_url: string | null;
   release_date: string | null;
   price: number;
   old_price: number | null;
@@ -90,6 +91,7 @@ function toCard(r: CardRow): GameCardData {
     slug: r.slug,
     title: r.title,
     coverUrl: r.cover_url,
+    artUrl: r.art_url,
     releaseDate: r.release_date,
     priceCents: Number(r.price),
     oldPriceCents: r.old_price === null ? null : Number(r.old_price),
@@ -102,7 +104,7 @@ function toCard(r: CardRow): GameCardData {
 }
 
 const cardSelect = sql`
-  g.slug, g.title, g.cover_url,
+  g.slug, g.title, g.cover_url, g.gallery->>0 as art_url,
   g.release_date::text as release_date,
   min(o.price) as price,
   (array_agg(o.old_price order by o.price))[1] as old_price,

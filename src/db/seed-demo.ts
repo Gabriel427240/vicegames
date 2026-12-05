@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 /**
  * Catálogo de DEMONSTRAÇÃO para desenvolver a vitrine. Não é estoque real: não cria chaves.
  * Preços são ilustrativos. Os dois títulos em pré-venda são fictícios.
@@ -30,6 +31,13 @@ type DemoGame = {
   preorder?: boolean;
   /** Oferta relâmpago no primeiro produto: preço em centavos. */
   flash?: number;
+};
+
+/** Capa (3:4) e arte larga em public/capas, se existirem: <slug>-capa.* e <slug>-arte.*. */
+const CAPAS = existsSync("public/capas") ? readdirSync("public/capas") : [];
+const imagem = (slug: string, tipo: "capa" | "arte") => {
+  const file = CAPAS.find((n) => n.startsWith(`${slug}-${tipo}.`));
+  return file ? `/capas/${file}` : null;
 };
 
 const DAY = 86_400_000;
@@ -339,6 +347,8 @@ async function main() {
             franchise: g.franchise ?? null,
             releaseDate: g.release,
             description: g.description,
+            coverUrl: imagem(g.slug, "capa"),
+            gallery: [imagem(g.slug, "arte")].filter((u): u is string => !!u),
           })
           .onConflictDoUpdate({
             target: games.slug,
@@ -347,6 +357,8 @@ async function main() {
               franchise: sql`excluded.franchise`,
               releaseDate: sql`excluded.release_date`,
               description: sql`excluded.description`,
+              coverUrl: sql`excluded.cover_url`,
+              gallery: sql`excluded.gallery`,
             },
           })
           .returning({ id: games.id });

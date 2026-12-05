@@ -12,6 +12,8 @@ export type GameCardData = {
   slug: string;
   title: string;
   coverUrl: string | null;
+  /** Arte larga (16:5) para banners e hero. */
+  artUrl: string | null;
   releaseDate: string | null;
   priceCents: number;
   oldPriceCents: number | null;

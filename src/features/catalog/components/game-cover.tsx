@@ -25,8 +25,8 @@ type Props = {
 };
 
 /**
- * Capa do jogo (proporção 3:4). Sem imagem cadastrada, gera uma capa tipográfica
- * com a identidade da loja, para nunca exibir arte de terceiros sem licença.
+ * Capa do jogo (proporção 3:4). Sem imagem cadastrada (gift cards, itens novos),
+ * gera uma capa tipográfica com a identidade da loja.
  */
 export function GameCover({ slug, title, coverUrl, family, priority, sizes, className }: Props) {
   if (coverUrl) {
@@ -38,7 +38,7 @@ export function GameCover({ slug, title, coverUrl, family, priority, sizes, clas
           fill
           priority={priority}
           sizes={sizes ?? "(min-width: 1024px) 240px, 45vw"}
-          className="object-cover"
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
       </div>
     );
