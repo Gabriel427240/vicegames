@@ -1,6 +1,8 @@
 import { Flame, Rocket } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { AccountButton } from "@/features/auth/components/account-button";
+import { CartButton } from "@/features/cart/components/cart-button";
 import { FAMILY_META, FAMILY_ORDER } from "@/features/catalog/platform-meta";
 import { SearchBox } from "./search-box";
 
@@ -39,22 +41,24 @@ export function SiteHeader() {
           />
         </Link>
 
-        {/* Direita: atalhos de compra (desktop) */}
-        <div className="hidden items-center justify-end gap-2 md:flex">
+        {/* Direita: atalhos de compra (desktop), conta e carrinho */}
+        <div className="col-start-3 flex items-center justify-end gap-2">
           <Link
             href="/promocoes"
-            className="flex h-11 items-center gap-2 rounded-full border border-brand/50 px-4 font-display text-base font-bold text-brand uppercase transition-colors hover:bg-brand hover:text-brand-foreground"
+            className="hidden h-11 items-center gap-2 rounded-full lg:flex border border-brand/50 px-4 font-display text-base font-bold text-brand uppercase transition-colors hover:bg-brand hover:text-brand-foreground"
           >
             <Flame className="size-4" aria-hidden="true" />
             Promoções
           </Link>
           <Link
             href="/pre-venda"
-            className="flex h-11 items-center gap-2 rounded-full border border-white/15 px-4 font-display text-base font-bold uppercase transition-colors hover:border-white/40"
+            className="hidden h-11 items-center gap-2 rounded-full lg:flex border border-white/15 px-4 font-display text-base font-bold uppercase transition-colors hover:border-white/40"
           >
             <Rocket className="size-4" aria-hidden="true" />
             Pré-venda
           </Link>
+          <AccountButton />
+          <CartButton />
         </div>
 
         {/* Celular: busca em largura total, logo abaixo do logo */}
@@ -75,7 +79,7 @@ export function SiteHeader() {
             </li>
           ))}
           {extraLinks.map((l) => (
-            <li key={l.href} className={l.mobileOnly ? "shrink-0 md:hidden" : "shrink-0"}>
+            <li key={l.href} className={l.mobileOnly ? "shrink-0 lg:hidden" : "shrink-0"}>
               <Link
                 href={l.href}
                 className="flex h-11 items-center px-3 font-display text-base font-bold tracking-wide whitespace-nowrap text-muted uppercase hover:text-foreground"

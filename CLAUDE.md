@@ -82,13 +82,23 @@ tests/
 3. Gestão: admin, área do cliente, cupons, ofertas relâmpago. Portão: Web Vitals na meta e checklist legal.
 4. Lançamento: e2e, SEO, LGPD, performance, go-live.
 
-Estado atual: Fase 1 (vitrine) em revisão no PR `feat/fase-1-vitrine` (05/12/2026). Fase 0 concluída.
+Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). Fase 2 em andamento na branch `feat/fase-2-compra`.
 
 - Fase 1 feita: home com hero de destaques, vitrines, `/jogos` com filtros na URL, `/plataforma/[slug]`, `/jogo/[slug]`, `/busca` com autocomplete (`/api/busca`), `/promocoes`, `/pre-venda`. Dados em `src/features/catalog/queries.ts`, com cache de 5 min (tag `catalog`) e estado vazio sem banco.
 - Catálogo de demonstração: `npm run db:seed:demo` (remove com `-- --limpar`). Preços ilustrativos, sem chaves. Apagar antes do lançamento.
 - Regras de preço de exibição em `src/features/catalog/pricing.ts`: Pix com 5% de desconto, até 6x sem juros (parcela mínima R$ 10). A confirmar com o dono.
 - Domínio: vicegamestc.com no ar (05/12/2026) com Vercel DNS. A zona foi ativada pela API (`PATCH /v3/domains/vicegamestc.com` com `zone=true`), pois o painel não criava. Raiz redireciona (308) para www. Registro `A mail 192.185.211.76` (HostGator).
-- Falta (Fase 2): carrinho, checkout Pix/cartão, webhook, entrega da chave, e-mails.
+- Fase 2 feita (06/12/2026, branch `feat/fase-2-compra`): carrinho (`src/features/cart`, orçamento no servidor), login sem senha (link mágico + Google, `/entrar`, `/auth/callback` aceita `token_hash` e `code`), checkout Pix, pedido `/pedido/[id]`, `/conta`, webhook `/api/webhooks/mercadopago`, entrega idempotente (`src/features/orders/service.ts`). Testado de ponta a ponta com o gateway simulado.
+- Decisões do dono (06/12/2026): login por link mágico no e-mail + Google; e-mails pelo Resend como @vicegamestc.com.
+- Pagamento simulado (`src/lib/payments/simulated.ts`) só no `npm run dev` sem `MERCADOPAGO_ACCESS_TOKEN`: local, preview e produção usam o MESMO banco. Sem token em deploy, o checkout mostra "Pagamentos em breve".
+- Chaves de teste: `npm run db:seed:keys` (códigos `TESTE-...`, source `teste-dev`). Rodar de novo depois de `db:seed:demo`, que recria os produtos e apaga pedidos e chaves de teste.
+- Supabase Auth: site_url e retornos configurados pela Management API (`SUPABASE_ACCESS_TOKEN` no `.env.local`). Modelos de e-mail em português só depois do SMTP próprio (Resend). Botão Google aparece com `NEXT_PUBLIC_GOOGLE_LOGIN=1`.
+- E-mail de pagamento confirmado pronto (`src/features/orders/notify.ts`, API do Resend sem SDK). Não leva o código da chave: só o link do pedido. Sem `RESEND_API_KEY`, só registra no log.
+- Mercado Pago fica para o FINAL do projeto (decisão do dono, 06/12/2026): Pix real e cartão (Card Payment Brick) entram depois das outras fases.
+- Resend configurado (06/12/2026): domínio vicegamestc.com verificado (região sa-east-1; DKIM/SPF/MX em `send` e `resend._domainkey`, DMARC p=none, criados no Vercel DNS). Remetente `nao-responda@vicegamestc.com`. Supabase Auth envia pelo SMTP do Resend (limite 60/h), com modelos de link mágico e confirmação em português no formato `token_hash`. `RESEND_API_KEY` e `EMAIL_FROM` na Vercel.
+- `KEYS_ENCRYPTION_SECRET` da Vercel (production e preview) alinhado com o `.env.local` em 06/12/2026: as chaves cifradas localmente abrem no site.
+- Google OAuth ativo (06/12/2026): cliente "Vice Games site" no projeto "My First Project" do Google Cloud; Supabase com o provedor Google ligado; `NEXT_PUBLIC_GOOGLE_LOGIN=1` local e na Vercel. Credenciais em `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` no `.env.local`.
+- Comandos da Vercel: não carregar o `.env.local` no shell (o `VERCEL_TOKEN` de lá é de outro escopo e quebra o `--project vicegames`).
 
 ## Armadilhas conhecidas
 
@@ -99,4 +109,6 @@ Estado atual: Fase 1 (vitrine) em revisão no PR `feat/fase-1-vitrine` (05/12/20
 
 - Projeto em `D:\rockgames` (fora do OneDrive). O disco C: está quase cheio: mantenha caches e arquivos pesados no D:.
 - Cache do npm em `D:\npm-cache`. Navegadores do Playwright em `D:\ms-playwright` (variável de usuário `PLAYWRIGHT_BROWSERS_PATH`).
+- Testes (Vitest) pelo PowerShell em `D:
+ockgames`: no Git Bash (`/d/rockgames`) o Vitest falha com "failed to find the current suite".
 - O npm bloqueia scripts de instalação: depois de `npm ci`, rode `npm approve-scripts esbuild` se o Vitest ou o drizzle-kit reclamarem do esbuild.

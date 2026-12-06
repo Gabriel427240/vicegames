@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Countdown } from "@/components/motion/countdown";
-import { Button } from "@/components/ui/button";
+import { AddToCart } from "@/features/cart/components/add-to-cart";
 import { GameCover } from "@/features/catalog/components/game-cover";
 import { Shelf } from "@/features/catalog/components/game-grid";
 import { DiscountBadge, PriceTag } from "@/features/catalog/components/price-tag";
@@ -79,7 +79,11 @@ export default async function JogoPage({
       name: `${game.title} - ${o.platform.name}`,
       priceCurrency: "BRL",
       price: (priceDisplay(o.priceCents).pixCents / 100).toFixed(2),
-      availability: o.preorder ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+      availability: o.preorder
+        ? "https://schema.org/PreOrder"
+        : o.inStock
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
       url: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/jogo/${game.slug}?plataforma=${o.platform.slug}`,
     })),
   };
@@ -191,12 +195,7 @@ export default async function JogoPage({
                 Pré-venda: o código chega em {formatDate(game.releaseDate)}
               </p>
             )}
-            <Button size="lg" disabled className="w-full sm:w-auto">
-              Compras abrem em breve
-            </Button>
-            <p className="text-xs text-subtle">
-              O carrinho e o pagamento por Pix e cartão chegam na próxima etapa da loja.
-            </p>
+            <AddToCart productId={offer.id} available={offer.inStock} />
           </div>
 
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

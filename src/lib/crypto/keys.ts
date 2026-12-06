@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { serverEnv } from "@/lib/env";
+import { keysEncryptionSecret } from "@/lib/env";
 
 /**
  * Cifragem dos códigos das chaves com pgcrypto (pgp_sym_encrypt).
@@ -24,12 +24,12 @@ export function hashKeyCode(code: string): string {
 
 /** Expressão SQL que cifra o código (usar em INSERT de key_inventory.code_encrypted). */
 export function encryptKeySql(code: string): SQL {
-  const secret = serverEnv().KEYS_ENCRYPTION_SECRET;
+  const secret = keysEncryptionSecret();
   return sql`extensions.pgp_sym_encrypt(${normalizeKeyCode(code)}, ${secret}, 'cipher-algo=aes256')`;
 }
 
 /** Expressão SQL que decifra a coluna (usar só ao revelar ao dono do pedido). */
 export function decryptKeySql(column: AnyPgColumn | SQL): SQL<string> {
-  const secret = serverEnv().KEYS_ENCRYPTION_SECRET;
+  const secret = keysEncryptionSecret();
   return sql<string>`extensions.pgp_sym_decrypt(${column}, ${secret})`;
 }

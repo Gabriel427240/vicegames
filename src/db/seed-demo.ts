@@ -318,7 +318,21 @@ async function main() {
         .where(inArray(games.slug, slugs));
       const ids = existing.map((g) => g.id);
       if (ids.length) {
-        // Produtos de demonstração nunca têm chaves nem pedidos, então podem ser apagados.
+        // Produtos de demonstração só têm chaves e pedidos de TESTE: apaga tudo antes.
+        const idList = sql`(${sql.join(
+          ids.map((id) => sql`${id}`),
+          sql`, `,
+        )})`;
+        await tx.execute(sql`
+          with demo as (select id from products where game_id in ${idList}),
+          test_orders as (
+            select distinct oi.order_id as id from order_items oi where oi.product_id in (select id from demo)
+          ),
+          del_payments as (delete from payments where order_id in (select id from test_orders)),
+          del_items as (delete from order_items where order_id in (select id from test_orders) returning order_id)
+          delete from orders where id in (select id from test_orders)`);
+        await tx.execute(sql`
+          delete from key_inventory where product_id in (select id from products where game_id in ${idList})`);
         await tx.delete(products).where(inArray(products.gameId, ids));
         await tx.delete(gameGenres).where(inArray(gameGenres.gameId, ids));
       }
