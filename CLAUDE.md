@@ -96,7 +96,8 @@ Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). F
 - E-mail de pagamento confirmado pronto (`src/features/orders/notify.ts`, API do Resend sem SDK). Não leva o código da chave: só o link do pedido. Sem `RESEND_API_KEY`, só registra no log.
 - Mercado Pago fica para o FINAL do projeto (decisão do dono, 06/12/2026): Pix real e cartão (Card Payment Brick) entram depois das outras fases.
 - Resend configurado (06/12/2026): domínio vicegamestc.com verificado (região sa-east-1; DKIM/SPF/MX em `send` e `resend._domainkey`, DMARC p=none, criados no Vercel DNS). Remetente `nao-responda@vicegamestc.com`. Supabase Auth envia pelo SMTP do Resend (limite 60/h), com modelos de link mágico e confirmação em português no formato `token_hash`. `RESEND_API_KEY` e `EMAIL_FROM` na Vercel.
-- Falta (Fase 2, depende do dono): Google OAuth (depois), autorizar alinhar `KEYS_ENCRYPTION_SECRET` da Vercel com o local.
+- `KEYS_ENCRYPTION_SECRET` da Vercel (production e preview) alinhado com o `.env.local` em 06/12/2026: as chaves cifradas localmente abrem no site.
+- Falta (Fase 2, depende do dono): Google OAuth (depois).
 
 ## Armadilhas conhecidas
 
