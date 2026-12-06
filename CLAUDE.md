@@ -82,7 +82,7 @@ tests/
 3. Gestão: admin, área do cliente, cupons, ofertas relâmpago. Portão: Web Vitals na meta e checklist legal.
 4. Lançamento: e2e, SEO, LGPD, performance, go-live.
 
-Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). Fase 2 em andamento na branch `feat/fase-2-compra`.
+Estado atual: Fases 0, 1 e 2 no ar (Fase 2 publicada em 06/12/2026, sem Mercado Pago: checkout mostra "Pagamentos em breve"). Fase 3 (gestão) em andamento na branch `feat/fase-3-gestao`.
 
 - Fase 1 feita: home com hero de destaques, vitrines, `/jogos` com filtros na URL, `/plataforma/[slug]`, `/jogo/[slug]`, `/busca` com autocomplete (`/api/busca`), `/promocoes`, `/pre-venda`. Dados em `src/features/catalog/queries.ts`, com cache de 5 min (tag `catalog`) e estado vazio sem banco.
 - Catálogo de demonstração: `npm run db:seed:demo` (remove com `-- --limpar`). Preços ilustrativos, sem chaves. Apagar antes do lançamento.

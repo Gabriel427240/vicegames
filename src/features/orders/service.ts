@@ -192,3 +192,53 @@ export async function cancelOrder(orderId: string) {
     }),
   );
 }
+
+/**
+ * Entrega itens de pedidos JÁ PAGOS que ficaram sem chave (pré-venda ou falta de estoque),
+ * do mais antigo para o mais novo. Chamado ao importar chaves e pelo botão do admin.
+ * Devolve os pedidos que mudaram (para avisar por e-mail).
+ */
+export async function deliverWaiting(filter: { productId?: string; orderId?: string } = {}): Promise<
+  { orderId: string; result: FulfillResult }[]
+> {
+  const changed = await withDb((db) =>
+    db.transaction(async (tx) => {
+      const waiting = (await tx.execute(sql`
+        select oi.id, oi.order_id, oi.product_id
+        from order_items oi
+        join orders o on o.id = oi.order_id
+        where o.status = 'paid' and oi.key_id is null
+          ${filter.productId ? sql`and oi.product_id = ${filter.productId}` : sql``}
+          ${filter.orderId ? sql`and oi.order_id = ${filter.orderId}` : sql``}
+        order by o.paid_at, oi.id
+        for update of oi skip locked`)) as unknown as { id: string; order_id: string; product_id: string }[];
+
+      const touched = new Set<string>();
+      for (const item of waiting) {
+        const [key] = (await tx.execute(sql`
+          select id from key_inventory
+          where product_id = ${item.product_id} and status = 'available'
+            and not exists (select 1 from order_items x where x.key_id = key_inventory.id)
+          order by created_at limit 1 for update skip locked`)) as unknown as { id: string }[];
+        if (!key) continue;
+        await tx.execute(sql`update key_inventory set status = 'sold', sold_at = now(), reserved_until = null where id = ${key.id}`);
+        await tx.execute(sql`update order_items set key_id = ${key.id}, delivered_at = now() where id = ${item.id}`);
+        touched.add(item.order_id);
+      }
+
+      const out: { orderId: string; result: FulfillResult }[] = [];
+      for (const orderId of touched) {
+        const [{ pending }] = (await tx.execute(sql`
+          select count(*)::int as pending from order_items where order_id = ${orderId} and delivered_at is null`)) as unknown as {
+          pending: number;
+        }[];
+        if (pending === 0) {
+          await tx.execute(sql`update orders set status = 'delivered', updated_at = now() where id = ${orderId}`);
+        }
+        out.push({ orderId, result: pending === 0 ? "entregue" : "pago-aguardando-lancamento" });
+      }
+      return out;
+    }),
+  );
+  return changed ?? [];
+}

@@ -10,7 +10,12 @@ import type { FulfillResult } from "./service";
  * Só para resultados que mudaram o pedido agora (não reenvia em "ja-processado").
  * Nunca lança erro: falha de e-mail não pode desfazer uma entrega.
  */
-export async function notifyOrderPaid(orderId: string, result: FulfillResult): Promise<void> {
+export async function notifyOrderPaid(
+  orderId: string,
+  result: FulfillResult,
+  /** Diferencia o aviso de pagamento do aviso de chave entregue depois (pré-venda, reposição). */
+  tag: "pago" | "chave" = "pago",
+): Promise<void> {
   if (result !== "entregue" && result !== "pago-aguardando-lancamento") return;
   try {
     const data = await withDb(async (db) => {
@@ -53,7 +58,7 @@ export async function notifyOrderPaid(orderId: string, result: FulfillResult): P
       items: data.items,
       orderUrl: `${site}/pedido/${orderId}`,
     });
-    await sendEmail({ to: data.o.email!, ...email, idempotencyKey: `pedido-pago-${orderId}` });
+    await sendEmail({ to: data.o.email!, ...email, idempotencyKey: `pedido-${tag}-${orderId}` });
   } catch (err) {
     console.error(`[email] pedido ${orderId}:`, err);
   }
