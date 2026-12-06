@@ -1,4 +1,4 @@
-import { ExternalLink, Gamepad2, KeyRound, LayoutDashboard, LogOut, Package, Tag, Zap } from "lucide-react";
+import { ExternalLink, Gamepad2, KeyRound, LayoutDashboard, LogOut, Package, Tag, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { requireAdmin } from "@/features/admin/guard";
 
@@ -9,6 +9,7 @@ const NAV = [
   { href: "/admin/chaves", label: "Chaves", icon: KeyRound },
   { href: "/admin/cupons", label: "Cupons", icon: Tag },
   { href: "/admin/ofertas", label: "Ofertas relâmpago", icon: Zap },
+  { href: "/admin/equipe", label: "Equipe", icon: Users },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
