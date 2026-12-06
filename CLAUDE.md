@@ -29,7 +29,10 @@ ockgames`, o repositório e o projeto do Supabase (`rockgames`) mantêm o nome a
 - Logo original em `Logo/` (PNG 1254×1254 com fundo preto, sem transparência). Versão recortada com fundo transparente em `public/logo/vice-games.png` (800×492): controles genéricos (sem símbolos de marcas) atrás de "VICE GAMES" com estrela. Não usar logos de PlayStation, Xbox ou Nintendo na identidade da loja.
 - Cores da logo: amarelo `#FCC400` (cor de ação/destaque), branco `#FFFFFF`, preto `#000000`.
 - Tema escuro: fundo quase preto, amarelo só para ação (botões, preço no Pix, selos). Tipografia display condensada e pesada, combinando com a logo.
-- Direção: "palco de show" — palco 3D no hero da home, luz de show, cards com tilt 3D no hover.
+- Direção: "noite de show" — fundo violeta-noite com luzes de neon (magenta/âmbar), vidro translúcido, capas reais dos jogos. Hero da home = carrossel de destaques (arte larga ao fundo + fila 3D de capas em CSS). Escolhido pelo dono em 05/12/2026, após testar "capas flutuando" e "limpo". Não voltar à estrela 3D.
+- 3D feito em CSS (perspective/transform), sem WebGL. Sem animações ligadas à rolagem: testadas e descartadas pelo dono em 05/12/2026 (não agregaram e pesaram). Evitar `background-attachment: fixed` e `backdrop-blur` em muitos elementos: travam a rolagem.
+- Logo centralizado no cabeçalho; busca à esquerda e atalhos à direita no desktop.
+- Capas em `public/capas/<slug>-capa.*` (3:4) e `<slug>-arte.*` (larga); o seed demo grava em `cover_url` e `gallery[0]`.
 - Para decisões de UI/UX, usar a skill `ui-ux-pro-max` (em `.claude/skills/`) quando estiver instalada.
 
 ## Regras de performance (obrigatórias)
@@ -79,10 +82,18 @@ tests/
 3. Gestão: admin, área do cliente, cupons, ofertas relâmpago. Portão: Web Vitals na meta e checklist legal.
 4. Lançamento: e2e, SEO, LGPD, performance, go-live.
 
-Estado atual: Fase 0 em andamento (05/12/2026).
+Estado atual: Fase 1 (vitrine) em revisão no PR `feat/fase-1-vitrine` (05/12/2026). Fase 0 concluída.
 
-- Feito: Next.js 15.5 + Tailwind v4, design tokens (`src/app/globals.css`), fontes Barlow Condensed (display) + Inter (texto), `Button` base, home provisória, schema Drizzle completo com RLS + migrações (`0000_inicial`, `0001_pgcrypto_e_trigger_perfil`), helpers de dinheiro e cifragem com testes, Vitest, Playwright, CI. Repositório no GitHub. Supabase: projeto `rockgames` em São Paulo (`sa-east-1`), migrações aplicadas, seed de plataformas e gêneros (`npm run db:seed`), clientes em `src/lib/supabase` + middleware de sessão.
-- Falta: criar o projeto na Vercel e configurar as variáveis lá; credenciais de teste do Mercado Pago e chave do Resend no `.env.local`.
+- Fase 1 feita: home com hero de destaques, vitrines, `/jogos` com filtros na URL, `/plataforma/[slug]`, `/jogo/[slug]`, `/busca` com autocomplete (`/api/busca`), `/promocoes`, `/pre-venda`. Dados em `src/features/catalog/queries.ts`, com cache de 5 min (tag `catalog`) e estado vazio sem banco.
+- Catálogo de demonstração: `npm run db:seed:demo` (remove com `-- --limpar`). Preços ilustrativos, sem chaves. Apagar antes do lançamento.
+- Regras de preço de exibição em `src/features/catalog/pricing.ts`: Pix com 5% de desconto, até 6x sem juros (parcela mínima R$ 10). A confirmar com o dono.
+- Domínio: vicegamestc.com no ar (05/12/2026) com Vercel DNS. A zona foi ativada pela API (`PATCH /v3/domains/vicegamestc.com` com `zone=true`), pois o painel não criava. Raiz redireciona (308) para www. Registro `A mail 192.185.211.76` (HostGator).
+- Falta (Fase 2): carrinho, checkout Pix/cartão, webhook, entrega da chave, e-mails.
+
+## Armadilhas conhecidas
+
+- Postgres via pooler do Supabase (modo transaction): toda consulta passa por `withDb` (`src/db/index.ts`), que limita as consultas simultâneas ao tamanho do pool. Sem isso, o postgres.js encadeia consultas na mesma conexão e o pooler trava até o timeout.
+- Funções da Vercel fixadas em São Paulo (`vercel.json`, `gru1`), perto do banco.
 
 ## Ambiente local
 

@@ -67,6 +67,15 @@ export function supabasePublicEnv() {
   );
 }
 
+/** URL do Postgres (servidor), ou null se não configurada (CI, build sem banco). */
+export function databaseUrl(): string | null {
+  if (typeof window !== "undefined") {
+    throw new Error("databaseUrl() não pode ser usado no navegador.");
+  }
+  const result = z.url().safeParse(process.env.DATABASE_URL);
+  return result.success ? result.data : null;
+}
+
 /** Só a service role do Supabase (servidor). */
 export function supabaseServiceRoleKey(): string {
   if (typeof window !== "undefined") {

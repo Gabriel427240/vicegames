@@ -2,7 +2,8 @@
 
 /*
  * Design tokens da Vice Games.
- * Tema único escuro. Amarelo (#FCC400) só para ação: botões, preço no Pix, selos.
+ * Tema "noite de show": violeta profundo com luzes de neon (magenta e âmbar) de ambiente.
+ * Amarelo (#FCC400) só para ação: botões, preço no Pix, selos.
  */
 @theme {
   /* Marca */
@@ -11,16 +12,20 @@
   --color-brand-press: #e0ac00;
   --color-brand-foreground: #000000;
 
-  /* Superfícies (fundo quase preto, camadas levemente mais claras) */
-  --color-background: #0a0a0b;
-  --color-surface: #141416;
-  --color-surface-raised: #1c1c1f;
-  --color-border: #2a2a2e;
+  /* Superfícies: violeta-noite, camadas translúcidas por cima das luzes de fundo */
+  --color-background: #0c0818;
+  --color-surface: #171230;
+  --color-surface-raised: #221a42;
+  --color-border: #34295e;
+
+  /* Luzes de ambiente (decoração, nunca ação) */
+  --color-neon: #ff3d8b;
+  --color-violet: #8b5cf6;
 
   /* Texto */
   --color-foreground: #ffffff;
-  --color-muted: #a1a1aa;
-  --color-subtle: #71717a;
+  --color-muted: #b6aed6;
+  --color-subtle: #8a80b0;
 
   /* Estados */
   --color-success: #22c55e;
@@ -33,7 +38,7 @@
   --radius-lg: 1rem;
 
   /* Brilho de palco para destaques */
-  --shadow-glow: 0 0 0 1px rgb(252 180 0 / 0.4), 0 8px 32px -8px rgb(252 180 0 / 0.45);
+  --shadow-glow: 0 0 0 1px rgb(252 196 0 / 0.4), 0 8px 32px -8px rgb(252 196 0 / 0.45);
 }
 
 /* Fontes vêm do next/font (variáveis definidas no <html>), por isso "inline". */
@@ -52,6 +57,24 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+
+
+  /* Luzes de palco + grade de piso numa camada fixa própria (a GPU só move, não repinta). */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(60rem 40rem at 85% -10%, rgb(139 92 246 / 0.28), transparent 60%),
+      radial-gradient(50rem 35rem at -10% 20%, rgb(255 61 139 / 0.16), transparent 60%),
+      radial-gradient(45rem 30rem at 50% 110%, rgb(252 196 0 / 0.08), transparent 60%),
+      linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+    background-size: auto, auto, auto, 48px 48px, 48px 48px;
   }
 
   :focus-visible {
@@ -80,3 +103,30 @@
   text-transform: uppercase;
   line-height: 0.95;
 }
+
+/* Painel de vidro: superfície translúcida com borda de luz. */
+@utility glass {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.02));
+  border: 1px solid rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(14px);
+}
+
+/* Texto com gradiente de neon. */
+@utility text-neon {
+  background: linear-gradient(90deg, var(--color-brand), #ff8a3d 45%, var(--color-neon));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hero-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+
