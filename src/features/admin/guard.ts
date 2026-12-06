@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import type { User } from "@supabase/supabase-js";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { withDb } from "@/db";
 import { getUser } from "@/features/auth/session";
 
@@ -15,13 +15,13 @@ export async function isAdmin(userId: string): Promise<boolean> {
 }
 
 /**
- * Exige admin. Sem login: vai para /entrar. Logado sem permissão: 404
- * (não revela que o painel existe).
+ * Exige admin. Sem login, ou logado com conta de cliente: vai para a entrada do painel
+ * (/admin/entrar), separada do login da loja.
  */
-export async function requireAdmin(next = "/admin"): Promise<User> {
+export async function requireAdmin(): Promise<User> {
   const user = await getUser();
-  if (!user) redirect(`/entrar?next=${encodeURIComponent(next)}`);
-  if (!(await isAdmin(user.id))) notFound();
+  if (!user) redirect("/admin/entrar");
+  if (!(await isAdmin(user.id))) redirect("/admin/entrar?sem-acesso=1");
   return user;
 }
 

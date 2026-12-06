@@ -13,8 +13,11 @@ const OTP_TYPES: EmailOtpType[] = ["magiclink", "email", "signup", "recovery", "
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const next = safeNext(searchParams.get("next"));
+  // Falha no login do painel volta para a entrada do painel; o resto, para o login da loja.
   const fail = (erro: string) =>
-    NextResponse.redirect(`${origin}/entrar?erro=${erro}&next=${encodeURIComponent(next)}`);
+    next.startsWith("/admin")
+      ? NextResponse.redirect(`${origin}/admin/entrar?erro=${erro}`)
+      : NextResponse.redirect(`${origin}/entrar?erro=${erro}&next=${encodeURIComponent(next)}`);
 
   const supabase = await createClient();
   const tokenHash = searchParams.get("token_hash");
