@@ -1,8 +1,9 @@
-import { BadgeCheck, Lock, RotateCcw, ShieldCheck, Trophy } from "lucide-react";
+import { BadgeCheck, RotateCcw, ShieldCheck, Trophy } from "lucide-react";
 import Link from "next/link";
 import { CountUp } from "@/components/motion/count-up";
 import { FAMILY_META, FAMILY_ORDER } from "@/features/catalog/platform-meta";
 import { PaymentBrands } from "./payment-brands";
+import { TrustSeals } from "./trust-seals";
 
 /**
  * Número exibido no rodapé. Precisa ser verdadeiro (CDC: publicidade enganosa).
@@ -105,11 +106,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-2">
           <p className="text-xs font-semibold tracking-wider text-muted uppercase">Segurança</p>
-          <ul className="flex flex-wrap gap-2">
-            <SecuritySeal icon={Lock} title="Site seguro" text="Conexão HTTPS" />
-            <SecuritySeal icon={ShieldCheck} title="Compra protegida" text="Mercado Pago" />
-            <SecuritySeal icon={RotateCcw} title="Garantia" text="7 dias" />
-          </ul>
+          <TrustSeals />
         </div>
       </div>
 
@@ -121,22 +118,3 @@ export function SiteFooter() {
   );
 }
 
-function SecuritySeal({
-  icon: Icon,
-  title,
-  text,
-}: {
-  icon: typeof Lock;
-  title: string;
-  text: string;
-}) {
-  return (
-    <li className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-1.5">
-      <Icon className="size-5 text-success" aria-hidden="true" />
-      <span className="flex flex-col leading-tight">
-        <span className="text-xs font-bold uppercase">{title}</span>
-        <span className="text-[11px] text-muted">{text}</span>
-      </span>
-    </li>
-  );
-}
