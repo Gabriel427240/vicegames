@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { getQuote } from "@/features/cart/actions";
 import { useCart } from "@/features/cart/store";
 import type { Quote } from "@/features/cart/types";
-import { formatCpf, isValidCpf } from "@/lib/utils/cpf";
 import { formatBRL } from "@/lib/utils/money";
 import { cn } from "@/lib/utils/cn";
 import { placeOrder, type PlaceOrderResult } from "../actions";
@@ -17,9 +16,10 @@ type Failure = Extract<PlaceOrderResult, { ok: false }>["error"];
 
 const ERRORS: Record<Failure, string> = {
   login: "Sua sessão expirou. Entre de novo para finalizar.",
-  dados: "Confira os dados destacados e aceite os termos.",
-  "cpf-em-uso": "Este CPF já está ligado a outra conta. Entre com a conta original ou fale com o suporte.",
+  dados: "Aceite os termos de compra para continuar.",
+  cadastro: "Complete seu cadastro (CPF, celular e endereço) antes de pagar.",
   carrinho: "Preços ou estoque mudaram. Revise o carrinho antes de pagar.",
+  cupom: "O cupom não vale mais.",
   estoque: "Uma das chaves acabou de ser vendida. Revise o carrinho.",
   indisponivel: "Os pagamentos ainda não estão abertos. Volte em breve!",
   "cartao-em-breve": "Pagamento com cartão chega em breve. Por enquanto, use o Pix.",
@@ -28,21 +28,19 @@ const ERRORS: Record<Failure, string> = {
 
 export function CheckoutForm({
   email,
-  defaultName,
-  defaultCpf,
+  name,
+  cpf,
   cardEnabled,
 }: {
   email: string;
-  defaultName: string;
-  defaultCpf: string;
+  name: string;
+  cpf: string;
   cardEnabled: boolean;
 }) {
   const router = useRouter();
-  const { items, hydrated, clear } = useCart();
+  const { items, couponCode, hydrated, clear, setCoupon } = useCart();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [method, setMethod] = useState<"pix" | "card">("pix");
-  const [name, setName] = useState(defaultName);
-  const [cpf, setCpf] = useState(formatCpf(defaultCpf));
   const [terms, setTerms] = useState(false);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
@@ -56,22 +54,21 @@ export function CheckoutForm({
       router.replace("/carrinho");
       return;
     }
-    void getQuote(items).then(setQuote);
-  }, [hydrated, items, router]);
+    void getQuote(items, couponCode).then(setQuote);
+  }, [hydrated, items, couponCode, router]);
 
-  const nameOk = name.trim().split(/\s+/).length >= 2 && name.trim().length >= 5;
-  const cpfOk = isValidCpf(cpf);
+  const maskedCpf = `${cpf.slice(0, 3)}.***.***-${cpf.slice(9)}`;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
     setError(null);
-    if (!nameOk || !cpfOk || !terms) {
+    if (!terms) {
       setError("dados");
       return;
     }
     startTransition(async () => {
-      const res = await placeOrder({ items, method, fullName: name, cpf, acceptedTerms: true });
+      const res = await placeOrder({ items, method, acceptedTerms: true, couponCode });
       if (res.ok) {
         placed.current = true;
         router.push(`/pedido/${res.orderId}`);
@@ -80,6 +77,7 @@ export function CheckoutForm({
       }
       setError(res.error);
       if (res.error === "login") router.push("/entrar?next=/checkout");
+      if (res.error === "cadastro") router.push("/conta/dados?completar=1&next=/checkout");
       if (res.quote) setQuote(res.quote);
     });
   }
@@ -88,73 +86,30 @@ export function CheckoutForm({
     return <div className="h-96 animate-pulse rounded-2xl bg-surface" aria-busy="true" />;
   }
 
-  const total = method === "pix" ? quote.pixTotalCents : quote.subtotalCents;
-  const fieldClass = (invalid: boolean) =>
-    cn(
-      "h-12 w-full rounded-md border bg-surface px-4 text-base outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand/40",
-      invalid ? "border-danger" : "border-border focus-visible:border-brand",
-    );
+  const total = method === "pix" ? quote.pixTotalCents : quote.totalCents;
+  const couponProblem = quote.couponError ?? (error === "cupom" ? ERRORS.cupom : null);
 
   return (
     <form onSubmit={submit} noValidate className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="flex flex-col gap-6">
-        <section aria-labelledby="dados" className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-surface/85 p-5 sm:p-6">
-          <h2 id="dados" className="font-display-heavy text-2xl">
-            1. Seus dados
-          </h2>
-          <p className="text-sm text-muted">
-            A chave vai para <strong className="text-foreground">{email}</strong> e fica salva em “Meus pedidos”.
-          </p>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="nome" className="text-sm font-semibold">
-              Nome completo
-            </label>
-            <input
-              id="nome"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (error === "dados") setError(null);
-              }}
-              aria-invalid={touched && !nameOk ? true : undefined}
-              aria-describedby={touched && !nameOk ? "nome-erro" : undefined}
-              className={fieldClass(touched && !nameOk)}
-            />
-            {touched && !nameOk && (
-              <p id="nome-erro" className="text-sm text-danger">
-                Digite nome e sobrenome.
-              </p>
-            )}
+        <section aria-labelledby="dados" className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-surface/85 p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="dados" className="font-display-heavy text-2xl">
+              1. Seus dados
+            </h2>
+            <Link href="/conta/dados?next=/checkout" className="text-sm text-muted underline underline-offset-2 hover:text-foreground">
+              Alterar
+            </Link>
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="cpf" className="text-sm font-semibold">
-              CPF
-            </label>
-            <input
-              id="cpf"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="000.000.000-00"
-              value={cpf}
-              onChange={(e) => {
-                setCpf(formatCpf(e.target.value));
-                if (error === "dados") setError(null);
-              }}
-              aria-invalid={touched && !cpfOk ? true : undefined}
-              aria-describedby={touched && !cpfOk ? "cpf-erro" : "cpf-ajuda"}
-              className={fieldClass(touched && !cpfOk)}
-            />
-            {touched && !cpfOk ? (
-              <p id="cpf-erro" className="text-sm text-danger">
-                CPF inválido. Confira os números.
-              </p>
-            ) : (
-              <p id="cpf-ajuda" className="text-sm text-subtle">
-                Exigido pelo Banco Central para pagamentos com Pix.
-              </p>
-            )}
-          </div>
+          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            <dt className="text-muted">Nome</dt>
+            <dd className="font-semibold">{name}</dd>
+            <dt className="text-muted">CPF</dt>
+            <dd className="font-semibold tabular-nums">{maskedCpf}</dd>
+            <dt className="text-muted">E-mail</dt>
+            <dd className="font-semibold break-all">{email}</dd>
+          </dl>
+          <p className="text-sm text-muted">A chave fica salva em “Meus pedidos” e avisamos neste e-mail quando o pagamento for confirmado.</p>
         </section>
 
         <fieldset className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-surface/85 p-5 sm:p-6">
@@ -179,7 +134,7 @@ export function CheckoutForm({
               title="Cartão de crédito"
               detail={
                 cardEnabled
-                  ? `${formatBRL(quote.subtotalCents)} em até ${quote.installments.count}x sem juros`
+                  ? `${formatBRL(quote.totalCents)} em até ${quote.installments.count}x sem juros`
                   : "Em breve"
               }
             />
@@ -203,10 +158,16 @@ export function CheckoutForm({
           ))}
         </ul>
         <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
+          {quote.coupon && (
+            <p className="flex justify-between text-success">
+              <span>Cupom {quote.coupon.code}</span>
+              <span className="tabular-nums">− {formatBRL(quote.coupon.discountCents)}</span>
+            </p>
+          )}
           {method === "pix" && (
             <p className="flex justify-between text-success">
               <span>Desconto no Pix</span>
-              <span className="tabular-nums">− {formatBRL(quote.subtotalCents - quote.pixTotalCents)}</span>
+              <span className="tabular-nums">− {formatBRL(quote.totalCents - quote.pixTotalCents)}</span>
             </p>
           )}
           <p className="flex items-baseline justify-between">
@@ -232,7 +193,25 @@ export function CheckoutForm({
           </span>
         </label>
 
-        {error && (
+        {couponProblem && couponCode && (
+          <div role="alert" className="flex flex-col items-start gap-2 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+            <span>
+              Cupom {couponCode}: {couponProblem}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setCoupon(null);
+                if (error === "cupom") setError(null);
+              }}
+              className="min-h-9 font-semibold underline"
+            >
+              Continuar sem o cupom
+            </button>
+          </div>
+        )}
+
+        {error && error !== "cupom" && (
           <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
             {ERRORS[error]}{" "}
             {(error === "carrinho" || error === "estoque") && (

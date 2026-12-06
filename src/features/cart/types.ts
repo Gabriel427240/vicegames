@@ -41,9 +41,15 @@ export type Quote = {
   lines: QuoteLine[];
   /** Produtos do carrinho que não existem mais ou foram desativados. */
   removed: string[];
-  /** Soma no cartão (preço cheio). */
+  /** Soma dos itens (preço cheio, sem descontos). */
   subtotalCents: number;
-  /** Total no Pix, com o desconto do Pix. */
+  /** Cupom aplicado (validado no servidor). */
+  coupon: { code: string; discountCents: number } | null;
+  /** Motivo de o cupom digitado não valer (o pedido não fecha enquanto houver). */
+  couponError: string | null;
+  /** Total no cartão: subtotal menos o cupom. */
+  totalCents: number;
+  /** Total no Pix: o desconto do Pix incide sobre o total com cupom. */
   pixTotalCents: number;
   installments: { count: number; valueCents: number };
   /** Há algo que impede fechar o pedido como está. */

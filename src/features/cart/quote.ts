@@ -4,6 +4,7 @@ import { withDb } from "@/db";
 import { priceDisplay } from "@/features/catalog/pricing";
 import { applyPercentOff } from "@/lib/utils/money";
 import { PIX_DISCOUNT_BP } from "@/features/catalog/pricing";
+import { evaluateCoupon, normalizeCouponCode, type CouponRow } from "./coupon";
 import type { CartItem, Quote, QuoteLine } from "./types";
 
 type Db = Parameters<Parameters<typeof withDb>[0]>[0];
@@ -64,7 +65,12 @@ async function loadProducts(db: Db, ids: string[]): Promise<Row[]> {
  * Orçamento do carrinho, calculado só no servidor. O checkout cobra exatamente estes valores.
  * Pré-venda não exige estoque: a chave é entregue no lançamento.
  */
-export function buildQuote(items: CartItem[], rows: Row[]): Quote {
+export function buildQuote(
+  items: CartItem[],
+  rows: Row[],
+  coupon?: { code: string; row: CouponRow | null },
+  now = new Date(),
+): ServerQuote {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const lines: QuoteLine[] = [];
   const removed: string[] = [];
@@ -97,21 +103,66 @@ export function buildQuote(items: CartItem[], rows: Row[]): Quote {
   }
 
   const subtotalCents = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
-  const display = priceDisplay(Math.max(subtotalCents, 1));
+
+  let applied: Quote["coupon"] = null;
+  let couponError: string | null = null;
+  let couponId: string | null = null;
+  if (coupon && subtotalCents > 0) {
+    const result = evaluateCoupon(coupon.row, subtotalCents, now);
+    if (result.ok) {
+      applied = { code: coupon.code, discountCents: result.discountCents };
+      couponId = coupon.row!.id;
+    } else {
+      couponError = result.message;
+    }
+  }
+
+  const totalCents = subtotalCents - (applied?.discountCents ?? 0);
+  const display = priceDisplay(Math.max(totalCents, 1));
   return {
     lines,
     removed,
     subtotalCents,
-    pixTotalCents: applyPercentOff(subtotalCents, PIX_DISCOUNT_BP),
-    installments: subtotalCents > 0 ? display.installments : { count: 1, valueCents: 0 },
+    coupon: applied,
+    couponError,
+    totalCents,
+    pixTotalCents: applyPercentOff(totalCents, PIX_DISCOUNT_BP),
+    installments: totalCents > 0 ? display.installments : { count: 1, valueCents: 0 },
     blocked: subtotalCents === 0 || lines.some((l) => l.issue !== null) || removed.length > 0,
+    couponId,
   };
 }
 
-/** Orçamento do carrinho lendo o banco. Sem banco configurado, devolve null. */
-export async function quoteCart(items: CartItem[], db?: Db): Promise<Quote | null> {
+/** Orçamento com o id do cupom (só para uso no servidor; não vai para a tela). */
+export type ServerQuote = Quote & { couponId: string | null };
+
+async function loadCoupon(db: Db, code: string): Promise<CouponRow | null> {
+  const [row] = (await db.execute(sql`
+    select id, code, type, value, min_subtotal_cents, valid_from, valid_until, usage_limit, used_count, active
+    from coupons where code = ${code}`)) as unknown as CouponRow[];
+  return row ?? null;
+}
+
+async function quoteWith(db: Db, items: CartItem[], couponCode?: string | null): Promise<ServerQuote> {
   const ids = [...new Set(items.map((i) => i.productId))];
-  if (db) return buildQuote(items, await loadProducts(db, ids));
-  const rows = await withDb((conn) => loadProducts(conn, ids));
-  return rows === null ? null : buildQuote(items, rows);
+  const code = couponCode ? normalizeCouponCode(couponCode) : "";
+  const rows = await loadProducts(db, ids);
+  const row = code ? await loadCoupon(db, code) : null;
+  return buildQuote(items, rows, code ? { code, row } : undefined);
+}
+
+/** Orçamento do carrinho lendo o banco. Sem banco configurado, devolve null. */
+export async function quoteCart(
+  items: CartItem[],
+  opts: { db?: Db; couponCode?: string | null } = {},
+): Promise<ServerQuote | null> {
+  if (opts.db) return quoteWith(opts.db, items, opts.couponCode);
+  return withDb((conn) => quoteWith(conn, items, opts.couponCode));
+}
+
+/** Tira o que é só do servidor antes de mandar para a tela. */
+export function publicQuote(q: ServerQuote): Quote {
+  const rest: Quote & { couponId?: string | null } = { ...q };
+  delete rest.couponId;
+  return rest;
 }

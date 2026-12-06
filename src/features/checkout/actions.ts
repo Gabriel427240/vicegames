@@ -10,19 +10,14 @@ import { notifyOrderPaid } from "@/features/orders/notify";
 import { cancelOrder, createOrder, fulfillOrder, recordPayment } from "@/features/orders/service";
 import { decryptKeySql } from "@/lib/crypto/keys";
 import { canSimulate, getGateway, paymentsEnabled } from "@/lib/payments";
-import { cpfDigits, isValidCpf } from "@/lib/utils/cpf";
+import { getProfile, isProfileComplete } from "@/features/auth/profile";
+import { isValidCpf } from "@/lib/utils/cpf";
 
 const placeOrderSchema = z.object({
   items: cartItemsSchema.min(1),
   method: z.enum(["pix", "card"]),
-  fullName: z
-    .string()
-    .trim()
-    .min(5)
-    .max(120)
-    .refine((v) => v.split(/\s+/).length >= 2),
-  cpf: z.string().refine(isValidCpf),
   acceptedTerms: z.literal(true),
+  couponCode: z.string().max(60).nullish(),
 });
 
 export type PlaceOrderResult =
@@ -32,8 +27,9 @@ export type PlaceOrderResult =
       error:
         | "login"
         | "dados"
-        | "cpf-em-uso"
+        | "cadastro"
         | "carrinho"
+        | "cupom"
         | "estoque"
         | "indisponivel"
         | "cartao-em-breve"
@@ -46,24 +42,19 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!user?.email) return { ok: false, error: "login" };
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "dados" };
-  const { items, method, fullName } = parsed.data;
-  const cpf = cpfDigits(parsed.data.cpf);
+  const { items, method, couponCode } = parsed.data;
 
   if (!paymentsEnabled()) return { ok: false, error: "indisponivel" };
   // Cartão real depende do formulário seguro do Mercado Pago (Card Payment Brick).
   if (method === "card" && !canSimulate()) return { ok: false, error: "cartao-em-breve" };
 
-  // Nome e CPF ficam no perfil (o Pix exige CPF do pagador).
-  try {
-    await withDb((db) =>
-      db.execute(sql`update profiles set full_name = ${fullName}, cpf = ${cpf}, updated_at = now() where id = ${user.id}`),
-    );
-  } catch (err) {
-    if (String(err).includes("profiles_cpf_key")) return { ok: false, error: "cpf-em-uso" };
-    throw err;
-  }
+  // Nome e CPF do pagador vêm do cadastro (o Pix exige CPF).
+  const profile = await getProfile(user.id);
+  if (!isProfileComplete(profile) || !isValidCpf(profile!.cpf!)) return { ok: false, error: "cadastro" };
+  const fullName = profile!.full_name!.trim();
+  const cpf = profile!.cpf!;
 
-  const order = await createOrder({ userId: user.id, items, method });
+  const order = await createOrder({ userId: user.id, items, method, couponCode });
   if (!order) return { ok: false, error: "indisponivel" };
   if (!order.ok) return { ok: false, error: order.reason, quote: "quote" in order ? order.quote : undefined };
 

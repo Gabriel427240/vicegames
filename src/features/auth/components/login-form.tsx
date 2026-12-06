@@ -1,87 +1,36 @@
 "use client";
 
-import { Loader2, Mail, MailCheck } from "lucide-react";
-import { useState } from "react";
+import { Loader2, LogIn } from "lucide-react";
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { resendConfirmation, signInAction } from "../actions";
 import { safeNext } from "../safe-next";
+import { Field, PasswordField } from "./fields";
+import { keepValues } from "./submit";
 
-type Status =
-  | { kind: "idle" }
-  | { kind: "sending" }
-  | { kind: "sent"; email: string }
-  | { kind: "error"; message: string };
-
-/** Login sem senha: link mágico no e-mail ou conta Google. */
+/** Login do cliente: e-mail e senha, ou conta Google. */
 export function LoginForm({ next }: { next?: string }) {
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [state, action, pending] = useActionState(signInAction, null);
   const [google, setGoogle] = useState(false);
-
-  const callback = () => {
-    const url = new URL("/auth/callback", window.location.origin);
-    url.searchParams.set("next", safeNext(next));
-    return url.toString();
-  };
-
-  async function sendLink(form: FormData) {
-    const email = String(form.get("email") ?? "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setStatus({ kind: "error", message: "Digite um e-mail válido, como nome@exemplo.com." });
-      return;
-    }
-    setStatus({ kind: "sending" });
-    const { error } = await createClient().auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: callback(), shouldCreateUser: true },
-    });
-    if (error) {
-      const tooMany = error.status === 429 || /rate|limit/i.test(error.message);
-      setStatus({
-        kind: "error",
-        message: tooMany
-          ? "Muitas tentativas. Espere um minuto e tente de novo."
-          : "Não conseguimos enviar o link agora. Tente novamente em instantes.",
-      });
-      return;
-    }
-    setStatus({ kind: "sent", email });
-  }
+  const [googleError, setGoogleError] = useState(false);
+  const [resent, setResent] = useState<string | null>(null);
+  const [resending, startResend] = useTransition();
+  const target = safeNext(next);
 
   async function withGoogle() {
     setGoogle(true);
+    const url = new URL("/auth/callback", window.location.origin);
+    url.searchParams.set("next", target);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: callback() },
+      options: { redirectTo: url.toString() },
     });
     if (error) {
       setGoogle(false);
-      setStatus({
-        kind: "error",
-        message: "O login com Google não está disponível agora. Use o e-mail.",
-      });
+      setGoogleError(true);
     }
-  }
-
-  if (status.kind === "sent") {
-    return (
-      <div role="status" className="flex flex-col items-center gap-3 text-center">
-        <MailCheck className="size-12 text-success" aria-hidden="true" />
-        <p className="font-display-heavy text-2xl">Confira seu e-mail</p>
-        <p className="text-muted">
-          Enviamos um link de acesso para{" "}
-          <strong className="text-foreground">{status.email}</strong>. Abra o e-mail neste aparelho
-          e toque no link para entrar.
-        </p>
-        <p className="text-sm text-subtle">Não chegou? Veja a caixa de spam ou</p>
-        <button
-          type="button"
-          onClick={() => setStatus({ kind: "idle" })}
-          className="min-h-11 font-semibold text-brand underline underline-offset-2"
-        >
-          use outro e-mail
-        </button>
-      </div>
-    );
   }
 
   // Google só aparece quando o provedor estiver ativo no Supabase.
@@ -89,8 +38,50 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <div className="flex flex-col gap-5">
+      <form onSubmit={keepValues(action)} className="flex flex-col gap-4" noValidate>
+        <input type="hidden" name="next" value={target} />
+        <Field name="email" label="E-mail" type="email" inputMode="email" autoComplete="email" required placeholder="nome@exemplo.com" />
+        <PasswordField name="password" label="Senha" autoComplete="current-password" />
+        <Link href="/recuperar-senha" className="-mt-2 self-end text-sm text-muted underline underline-offset-2 hover:text-foreground">
+          Esqueci minha senha
+        </Link>
+
+        {state && !state.ok && (
+          <div role="alert" className="flex flex-col items-start gap-2 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+            <p>{state.message}</p>
+            {state.unconfirmed && (
+              <button
+                type="button"
+                disabled={resending}
+                onClick={() =>
+                  startResend(async () => setResent((await resendConfirmation(state.unconfirmed!)).message))
+                }
+                className="min-h-9 font-semibold underline underline-offset-2"
+              >
+                {resending ? "Enviando…" : "Reenviar e-mail de confirmação"}
+              </button>
+            )}
+          </div>
+        )}
+        {resent && (
+          <p role="status" className="text-sm text-success">
+            {resent}
+          </p>
+        )}
+
+        <Button type="submit" size="lg" disabled={pending} className="w-full">
+          {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <LogIn aria-hidden="true" />}
+          {pending ? "Entrando…" : "Entrar"}
+        </Button>
+      </form>
+
       {googleEnabled && (
         <>
+          <div className="flex items-center gap-3 text-xs text-subtle uppercase" aria-hidden="true">
+            <span className="h-px flex-1 bg-border" />
+            ou
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <Button
             type="button"
             variant="secondary"
@@ -102,48 +93,20 @@ export function LoginForm({ next }: { next?: string }) {
             {google ? <Loader2 className="animate-spin" aria-hidden="true" /> : <GoogleIcon />}
             Continuar com Google
           </Button>
-
-          <div className="flex items-center gap-3 text-xs text-subtle uppercase" aria-hidden="true">
-            <span className="h-px flex-1 bg-border" />
-            ou
-            <span className="h-px flex-1 bg-border" />
-          </div>
+          {googleError && (
+            <p role="alert" className="text-sm text-danger">
+              O login com Google não está disponível agora. Use e-mail e senha.
+            </p>
+          )}
         </>
       )}
 
-      <form action={sendLink} className="flex flex-col gap-3" noValidate>
-        <label htmlFor="email" className="text-sm font-semibold">
-          E-mail
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          required
-          placeholder="nome@exemplo.com"
-          aria-invalid={status.kind === "error" || undefined}
-          aria-describedby="email-ajuda"
-          className="h-12 rounded-md border border-border bg-surface px-4 text-base outline-none placeholder:text-subtle focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/40"
-        />
-        <p id="email-ajuda" className="text-sm text-subtle">
-          Enviamos um link de acesso. Sem senha para lembrar.
-        </p>
-        {status.kind === "error" && (
-          <p role="alert" className="text-sm text-danger">
-            {status.message}
-          </p>
-        )}
-        <Button type="submit" size="lg" disabled={status.kind === "sending"} className="w-full">
-          {status.kind === "sending" ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Mail aria-hidden="true" />
-          )}
-          {status.kind === "sending" ? "Enviando…" : "Receber link de acesso"}
-        </Button>
-      </form>
+      <p className="border-t border-border pt-5 text-center text-sm text-muted">
+        Ainda não tem conta?{" "}
+        <Link href={`/cadastro?next=${encodeURIComponent(target)}`} className="font-semibold text-brand underline underline-offset-2">
+          Criar conta
+        </Link>
+      </p>
     </div>
   );
 }

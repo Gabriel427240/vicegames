@@ -47,3 +47,20 @@ export function installmentValue(cents: number, installments: number): number {
   }
   return Math.ceil(cents / installments);
 }
+
+/** "R$ 1.299,90", "1299,9" ou "1299.90" -> 129990. Devolve null se inválido. */
+export function parseBRL(input: string): number | null {
+  const clean = input.replace(/R\$|\s/g, "").trim();
+  if (!clean) return null;
+  // Com vírgula: padrão brasileiro (ponto = milhar). Sem vírgula: ponto é decimal.
+  const normalized = clean.includes(",") ? clean.replace(/\./g, "").replace(",", ".") : clean;
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const cents = Math.round(Number(normalized) * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+/** 129990 -> "1299,90" (para preencher campos de formulário). */
+export function centsToInput(cents: number | null): string {
+  if (cents === null) return "";
+  return (cents / 100).toFixed(2).replace(".", ",");
+}

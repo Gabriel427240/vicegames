@@ -85,7 +85,17 @@ export const profiles = pgTable(
     fullName: text("full_name"),
     /** Só dígitos, 11 caracteres. Exigido para Pix. */
     cpf: varchar("cpf", { length: 11 }),
+    /** Celular, só dígitos com DDD (10 ou 11). */
     phone: varchar("phone", { length: 20 }),
+    birthDate: date("birth_date"),
+    /** Endereço do cadastro (CEP só dígitos, UF em maiúsculas). */
+    cep: varchar("cep", { length: 8 }),
+    street: text("street"),
+    number: varchar("number", { length: 20 }),
+    complement: text("complement"),
+    district: text("district"),
+    city: text("city"),
+    state: varchar("state", { length: 2 }),
     role: userRole("role").notNull().default("customer"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -94,6 +104,8 @@ export const profiles = pgTable(
     foreignKey({ columns: [t.id], foreignColumns: [authUsers.id] }).onDelete("cascade"),
     uniqueIndex("profiles_cpf_key").on(t.cpf),
     check("profiles_cpf_digits", sql`${t.cpf} is null or ${t.cpf} ~ '^[0-9]{11}$'`),
+    check("profiles_cep_digits", sql`${t.cep} is null or ${t.cep} ~ '^[0-9]{8}$'`),
+    check("profiles_state_uf", sql`${t.state} is null or ${t.state} ~ '^[A-Z]{2}$'`),
     // Só leitura do próprio perfil. Alterações (inclusive role) passam pelo servidor.
     pgPolicy("profiles_select_own", {
       for: "select",

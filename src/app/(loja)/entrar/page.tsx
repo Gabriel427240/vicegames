@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const ERROS: Record<string, string> = {
-  link: "O link expirou ou já foi usado. Peça um novo abaixo.",
-  google: "Não deu para entrar com o Google. Tente de novo ou use o e-mail.",
+  link: "O link expirou ou já foi usado. Entre com e-mail e senha ou peça outro link.",
+  google: "Não deu para entrar com o Google. Tente de novo ou use e-mail e senha.",
 };
 
 export default async function EntrarPage({ searchParams }: { searchParams: Search }) {
@@ -35,7 +35,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Searc
         <ul className="flex flex-col gap-3 text-sm">
           <li className="flex items-center gap-3">
             <Zap className="size-5 text-brand" aria-hidden="true" />
-            Sem senha: entre com o link do e-mail ou com o Google
+            Entre com e-mail e senha ou com o Google
           </li>
           <li className="flex items-center gap-3">
             <KeyRound className="size-5 text-brand" aria-hidden="true" />

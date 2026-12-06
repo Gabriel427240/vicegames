@@ -82,14 +82,15 @@ tests/
 3. Gestão: admin, área do cliente, cupons, ofertas relâmpago. Portão: Web Vitals na meta e checklist legal.
 4. Lançamento: e2e, SEO, LGPD, performance, go-live.
 
-Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). Fase 2 em andamento na branch `feat/fase-2-compra`.
+Estado atual: Fases 0, 1 e 2 no ar (Fase 2 publicada em 06/12/2026, sem Mercado Pago: checkout mostra "Pagamentos em breve"). Fase 3 (gestão) publicada em 06/12/2026 (painel admin, cupons, ofertas, login com senha e 2FA); falta o portão da Fase 3 (Web Vitals e checklist legal: termos, privacidade).
 
 - Fase 1 feita: home com hero de destaques, vitrines, `/jogos` com filtros na URL, `/plataforma/[slug]`, `/jogo/[slug]`, `/busca` com autocomplete (`/api/busca`), `/promocoes`, `/pre-venda`. Dados em `src/features/catalog/queries.ts`, com cache de 5 min (tag `catalog`) e estado vazio sem banco.
 - Catálogo de demonstração: `npm run db:seed:demo` (remove com `-- --limpar`). Preços ilustrativos, sem chaves. Apagar antes do lançamento.
 - Regras de preço de exibição em `src/features/catalog/pricing.ts`: Pix com 5% de desconto, até 6x sem juros (parcela mínima R$ 10). A confirmar com o dono.
 - Domínio: vicegamestc.com no ar (05/12/2026) com Vercel DNS. A zona foi ativada pela API (`PATCH /v3/domains/vicegamestc.com` com `zone=true`), pois o painel não criava. Raiz redireciona (308) para www. Registro `A mail 192.185.211.76` (HostGator).
 - Fase 2 feita (06/12/2026, branch `feat/fase-2-compra`): carrinho (`src/features/cart`, orçamento no servidor), login sem senha (link mágico + Google, `/entrar`, `/auth/callback` aceita `token_hash` e `code`), checkout Pix, pedido `/pedido/[id]`, `/conta`, webhook `/api/webhooks/mercadopago`, entrega idempotente (`src/features/orders/service.ts`). Testado de ponta a ponta com o gateway simulado.
-- Decisões do dono (06/12/2026): login por link mágico no e-mail + Google; e-mails pelo Resend como @vicegamestc.com.
+- Decisões do dono (06/12/2026): e-mails pelo Resend como @vicegamestc.com. Login do cliente trocado (06/12/2026, pedido do dono): e-mail + senha forte (8+, maiúscula, minúscula, número, símbolo; regra também no Supabase) ou Google. Cadastro em `/cadastro` pede nome, CPF, nascimento, celular e endereço com CEP (ViaCEP preenche). E-mail confirmado uma vez no cadastro. "Esqueci minha senha" em `/recuperar-senha` → `/conta/nova-senha`. Conta sem cadastro completo (Google, contas antigas) vai para `/conta/dados?completar=1` antes de comprar. CPF não muda pelo cliente depois de gravado. Sem bloqueio por idade (só guarda a data).
+- Painel admin: link mágico (só para e-mails de admin) + 2 fatores com app autenticador (TOTP do Supabase, `/admin/verificar`). `requireAdmin`/`assertAdmin` exigem sessão `aal2`. Admins são adicionados em `/admin/equipe` (cria a conta se não existir; também redefine o 2FA de outro admin e tira acesso). Se o dono perder o celular: apagar o fator com a service role (`auth.admin.mfa.deleteFactor`) e ele cadastra de novo.
 - Pagamento simulado (`src/lib/payments/simulated.ts`) só no `npm run dev` sem `MERCADOPAGO_ACCESS_TOKEN`: local, preview e produção usam o MESMO banco. Sem token em deploy, o checkout mostra "Pagamentos em breve".
 - Chaves de teste: `npm run db:seed:keys` (códigos `TESTE-...`, source `teste-dev`). Rodar de novo depois de `db:seed:demo`, que recria os produtos e apaga pedidos e chaves de teste.
 - Supabase Auth: site_url e retornos configurados pela Management API (`SUPABASE_ACCESS_TOKEN` no `.env.local`). Modelos de e-mail em português só depois do SMTP próprio (Resend). Botão Google aparece com `NEXT_PUBLIC_GOOGLE_LOGIN=1`.
@@ -99,6 +100,10 @@ Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). F
 - `KEYS_ENCRYPTION_SECRET` da Vercel (production e preview) alinhado com o `.env.local` em 06/12/2026: as chaves cifradas localmente abrem no site.
 - Google OAuth ativo (06/12/2026): cliente "Vice Games site" no projeto "My First Project" do Google Cloud; Supabase com o provedor Google ligado; `NEXT_PUBLIC_GOOGLE_LOGIN=1` local e na Vercel. Credenciais em `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` no `.env.local`.
 - Comandos da Vercel: não carregar o `.env.local` no shell (o `VERCEL_TOKEN` de lá é de outro escopo e quebra o `--project vicegames`).
+- Fase 3 (06/12/2026, branch `feat/fase-3-gestao`): painel `/admin` (só `profiles.role = 'admin'`), com entrada própria em `/admin/entrar` (pedido do dono): link mágico enviado só para e-mails de admin, com resposta igual para qualquer e-mail; sem login ou com conta de cliente, `/admin` leva para lá. Páginas do painel em `src/app/admin/(painel)/`, com pedidos, jogos e preços (capas no bucket "capas" do Storage), importação de chaves (entrega automática a pedidos pagos que esperavam, como pré-venda), cupons e ofertas relâmpago. Toda ação do admin grava em `audit_logs`.
+- Cupons (`src/features/cart/coupon.ts`): validados e calculados no servidor a cada orçamento; o Pix dá os 5% em cima do total com cupom; o pedido nunca fica abaixo de R$ 1,00. O uso é contado ao criar o pedido (update atômico respeitando o limite) e devolvido quando o pedido é cancelado ou vence. Ainda não há limite por cliente.
+- Datas do admin em horário de Brasília (`src/lib/utils/datetime.ts`, UTC−3 fixo). Oferta que "começa agora" usa o `now()` do banco.
+- Formulários do admin enviam com `onSubmit` + `startTransition` (helper `keepValues`), porque o `action={...}` do React 19 limpa os campos mesmo quando dá erro.
 
 ## Armadilhas conhecidas
 

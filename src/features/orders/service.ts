@@ -1,10 +1,8 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { withDb } from "@/db";
-import { quoteCart } from "@/features/cart/quote";
+import { publicQuote, quoteCart } from "@/features/cart/quote";
 import type { CartItem, Quote } from "@/features/cart/types";
-import { applyPercentOff } from "@/lib/utils/money";
-import { PIX_DISCOUNT_BP } from "@/features/catalog/pricing";
 import type { GatewayStatus } from "@/lib/payments/types";
 
 type Db = Parameters<Parameters<typeof withDb>[0]>[0];
@@ -15,11 +13,11 @@ export const RESERVATION_MINUTES = 30;
 
 export type CreateOrderResult =
   | { ok: true; orderId: string; totalCents: number; expiresAt: Date }
-  | { ok: false; reason: "carrinho"; quote: Quote | null }
+  | { ok: false; reason: "carrinho" | "cupom"; quote: Quote | null }
   | { ok: false; reason: "estoque" };
 
 /**
- * Cancela pedidos pendentes vencidos e devolve as chaves ao estoque.
+ * Cancela pedidos pendentes vencidos e devolve as chaves ao estoque (e o uso do cupom).
  * Roda antes de reservar, para a reserva enxergar o estoque real.
  */
 export async function releaseExpired(tx: Tx | Db) {
@@ -27,7 +25,13 @@ export async function releaseExpired(tx: Tx | Db) {
     with expired as (
       update orders set status = 'cancelled', updated_at = now()
       where status = 'pending' and created_at < now() - make_interval(mins => ${RESERVATION_MINUTES})
-      returning id
+      returning id, coupon_id
+    ),
+    coupon_back as (
+      update coupons c set used_count = greatest(c.used_count - n.qty, 0)
+      from (select coupon_id, count(*)::int as qty from expired where coupon_id is not null group by coupon_id) n
+      where c.id = n.coupon_id
+      returning c.id
     ),
     freed as (
       update order_items oi set key_id = null
@@ -46,20 +50,39 @@ export async function createOrder(input: {
   userId: string;
   items: CartItem[];
   method: "pix" | "card";
+  couponCode?: string | null;
 }): Promise<CreateOrderResult | null> {
   return withDb((db) =>
     db.transaction(async (tx) => {
       await releaseExpired(tx);
-      const quote = await quoteCart(input.items, tx as unknown as Db);
-      if (!quote || quote.blocked) return { ok: false as const, reason: "carrinho" as const, quote };
+      const quote = await quoteCart(input.items, { db: tx as unknown as Db, couponCode: input.couponCode });
+      if (!quote || quote.blocked) {
+        return { ok: false as const, reason: "carrinho" as const, quote: quote && publicQuote(quote) };
+      }
+      if (quote.couponError) return { ok: false as const, reason: "cupom" as const, quote: publicQuote(quote) };
+
+      if (quote.couponId) {
+        // Conta o uso já na criação (pedidos simultâneos não estouram o limite); devolvido se cancelar.
+        const [ok] = (await tx.execute(sql`
+          update coupons set used_count = used_count + 1
+          where id = ${quote.couponId} and active and (usage_limit is null or used_count < usage_limit)
+          returning id`)) as unknown as { id: string }[];
+        if (!ok) {
+          return {
+            ok: false as const,
+            reason: "cupom" as const,
+            quote: { ...publicQuote(quote), coupon: null, couponError: "Este cupom esgotou." },
+          };
+        }
+      }
 
       const subtotal = quote.subtotalCents;
-      const total = input.method === "pix" ? applyPercentOff(subtotal, PIX_DISCOUNT_BP) : subtotal;
+      const total = input.method === "pix" ? quote.pixTotalCents : quote.totalCents;
       const expiresAt = new Date(Date.now() + RESERVATION_MINUTES * 60_000);
 
       const [order] = (await tx.execute(sql`
-        insert into orders (user_id, status, subtotal_cents, discount_cents, total_cents, payment_method)
-        values (${input.userId}, 'pending', ${subtotal}, ${subtotal - total}, ${total}, ${input.method})
+        insert into orders (user_id, status, subtotal_cents, discount_cents, total_cents, payment_method, coupon_id)
+        values (${input.userId}, 'pending', ${subtotal}, ${subtotal - total}, ${total}, ${input.method}, ${quote.couponId})
         returning id`)) as unknown as { id: string }[];
       const orderId = order!.id;
 
@@ -183,12 +206,68 @@ export async function cancelOrder(orderId: string) {
     db.transaction(async (tx) => {
       const [order] = (await tx.execute(sql`
         update orders set status = 'cancelled', updated_at = now()
-        where id = ${orderId} and status = 'pending' returning id`)) as unknown as { id: string }[];
+        where id = ${orderId} and status = 'pending' returning id, coupon_id`)) as unknown as {
+        id: string;
+        coupon_id: string | null;
+      }[];
       if (!order) return;
+      if (order.coupon_id) {
+        await tx.execute(sql`update coupons set used_count = greatest(used_count - 1, 0) where id = ${order.coupon_id}`);
+      }
       await tx.execute(sql`
         update key_inventory k set status = 'available', reserved_until = null
         from order_items oi where oi.order_id = ${orderId} and oi.key_id = k.id and k.status = 'reserved'`);
       await tx.execute(sql`update order_items set key_id = null where order_id = ${orderId}`);
     }),
   );
+}
+
+/**
+ * Entrega itens de pedidos JÁ PAGOS que ficaram sem chave (pré-venda ou falta de estoque),
+ * do mais antigo para o mais novo. Chamado ao importar chaves e pelo botão do admin.
+ * Devolve os pedidos que mudaram (para avisar por e-mail).
+ */
+export async function deliverWaiting(filter: { productId?: string; orderId?: string } = {}): Promise<
+  { orderId: string; result: FulfillResult }[]
+> {
+  const changed = await withDb((db) =>
+    db.transaction(async (tx) => {
+      const waiting = (await tx.execute(sql`
+        select oi.id, oi.order_id, oi.product_id
+        from order_items oi
+        join orders o on o.id = oi.order_id
+        where o.status = 'paid' and oi.key_id is null
+          ${filter.productId ? sql`and oi.product_id = ${filter.productId}` : sql``}
+          ${filter.orderId ? sql`and oi.order_id = ${filter.orderId}` : sql``}
+        order by o.paid_at, oi.id
+        for update of oi skip locked`)) as unknown as { id: string; order_id: string; product_id: string }[];
+
+      const touched = new Set<string>();
+      for (const item of waiting) {
+        const [key] = (await tx.execute(sql`
+          select id from key_inventory
+          where product_id = ${item.product_id} and status = 'available'
+            and not exists (select 1 from order_items x where x.key_id = key_inventory.id)
+          order by created_at limit 1 for update skip locked`)) as unknown as { id: string }[];
+        if (!key) continue;
+        await tx.execute(sql`update key_inventory set status = 'sold', sold_at = now(), reserved_until = null where id = ${key.id}`);
+        await tx.execute(sql`update order_items set key_id = ${key.id}, delivered_at = now() where id = ${item.id}`);
+        touched.add(item.order_id);
+      }
+
+      const out: { orderId: string; result: FulfillResult }[] = [];
+      for (const orderId of touched) {
+        const [{ pending }] = (await tx.execute(sql`
+          select count(*)::int as pending from order_items where order_id = ${orderId} and delivered_at is null`)) as unknown as {
+          pending: number;
+        }[];
+        if (pending === 0) {
+          await tx.execute(sql`update orders set status = 'delivered', updated_at = now() where id = ${orderId}`);
+        }
+        out.push({ orderId, result: pending === 0 ? "entregue" : "pago-aguardando-lancamento" });
+      }
+      return out;
+    }),
+  );
+  return changed ?? [];
 }
