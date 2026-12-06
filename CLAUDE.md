@@ -99,6 +99,10 @@ Estado atual: Fases 0, 1 e 2 no ar (Fase 2 publicada em 06/12/2026, sem Mercado 
 - `KEYS_ENCRYPTION_SECRET` da Vercel (production e preview) alinhado com o `.env.local` em 06/12/2026: as chaves cifradas localmente abrem no site.
 - Google OAuth ativo (06/12/2026): cliente "Vice Games site" no projeto "My First Project" do Google Cloud; Supabase com o provedor Google ligado; `NEXT_PUBLIC_GOOGLE_LOGIN=1` local e na Vercel. Credenciais em `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` no `.env.local`.
 - Comandos da Vercel: não carregar o `.env.local` no shell (o `VERCEL_TOKEN` de lá é de outro escopo e quebra o `--project vicegames`).
+- Fase 3 (06/12/2026, branch `feat/fase-3-gestao`): painel `/admin` (só `profiles.role = 'admin'`; outros recebem 404), com pedidos, jogos e preços (capas no bucket "capas" do Storage), importação de chaves (entrega automática a pedidos pagos que esperavam, como pré-venda), cupons e ofertas relâmpago. Toda ação do admin grava em `audit_logs`.
+- Cupons (`src/features/cart/coupon.ts`): validados e calculados no servidor a cada orçamento; o Pix dá os 5% em cima do total com cupom; o pedido nunca fica abaixo de R$ 1,00. O uso é contado ao criar o pedido (update atômico respeitando o limite) e devolvido quando o pedido é cancelado ou vence. Ainda não há limite por cliente.
+- Datas do admin em horário de Brasília (`src/lib/utils/datetime.ts`, UTC−3 fixo). Oferta que "começa agora" usa o `now()` do banco.
+- Formulários do admin enviam com `onSubmit` + `startTransition` (helper `keepValues`), porque o `action={...}` do React 19 limpa os campos mesmo quando dá erro.
 
 ## Armadilhas conhecidas
 
