@@ -251,7 +251,9 @@ export const getGame = cached("game", async (slug: string): Promise<GameDetail |
       with ${offersCte(sql`and p.game_id = ${game.id}`)}
       select o.id, o.price, o.old_price, o.preorder, to_json(o.flash_ends) #>> '{}' as flash_ends,
              o.pl_slug, o.pl_name, o.pl_family, o.pl_sort,
-             p.type, p.region, p.edition
+             p.type, p.region, p.edition,
+             (select count(*)::int from key_inventory k where k.product_id = o.id
+                and (k.status = 'available' or (k.status = 'reserved' and k.reserved_until < now()))) as stock
       from offers o join products p on p.id = o.id
       order by o.pl_sort, o.price
     `)) as unknown as {
@@ -267,6 +269,7 @@ export const getGame = cached("game", async (slug: string): Promise<GameDetail |
       type: ProductOffer["type"];
       region: string;
       edition: string | null;
+      stock: number;
     }[];
 
     return {
@@ -290,6 +293,7 @@ export const getGame = cached("game", async (slug: string): Promise<GameDetail |
         oldPriceCents: o.old_price === null ? null : Number(o.old_price),
         preorder: o.preorder,
         flashEndsAt: o.flash_ends,
+        inStock: o.preorder || Number(o.stock) > 0,
       })),
     };
   });

@@ -33,6 +33,8 @@ export type ProductOffer = {
   oldPriceCents: number | null;
   preorder: boolean;
   flashEndsAt: string | null;
+  /** Há chave livre para venda (pré-venda sempre conta como disponível). */
+  inStock: boolean;
 };
 
 export type GameDetail = {
