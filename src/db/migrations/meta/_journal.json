@@ -15,6 +15,13 @@
       "when": 1796493415554,
       "tag": "0001_pgcrypto_e_trigger_perfil",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796568246484,
+      "tag": "0002_endereco_perfil",
+      "breakpoints": true
     }
   ]
 }
