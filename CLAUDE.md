@@ -97,7 +97,8 @@ Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). F
 - Mercado Pago fica para o FINAL do projeto (decisão do dono, 06/12/2026): Pix real e cartão (Card Payment Brick) entram depois das outras fases.
 - Resend configurado (06/12/2026): domínio vicegamestc.com verificado (região sa-east-1; DKIM/SPF/MX em `send` e `resend._domainkey`, DMARC p=none, criados no Vercel DNS). Remetente `nao-responda@vicegamestc.com`. Supabase Auth envia pelo SMTP do Resend (limite 60/h), com modelos de link mágico e confirmação em português no formato `token_hash`. `RESEND_API_KEY` e `EMAIL_FROM` na Vercel.
 - `KEYS_ENCRYPTION_SECRET` da Vercel (production e preview) alinhado com o `.env.local` em 06/12/2026: as chaves cifradas localmente abrem no site.
-- Falta (Fase 2, depende do dono): Google OAuth (depois).
+- Google OAuth ativo (06/12/2026): cliente "Vice Games site" no projeto "My First Project" do Google Cloud; Supabase com o provedor Google ligado; `NEXT_PUBLIC_GOOGLE_LOGIN=1` local e na Vercel. Credenciais em `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` no `.env.local`.
+- Comandos da Vercel: não carregar o `.env.local` no shell (o `VERCEL_TOKEN` de lá é de outro escopo e quebra o `--project vicegames`).
 
 ## Armadilhas conhecidas
 
