@@ -93,7 +93,9 @@ Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). F
 - Pagamento simulado (`src/lib/payments/simulated.ts`) só no `npm run dev` sem `MERCADOPAGO_ACCESS_TOKEN`: local, preview e produção usam o MESMO banco. Sem token em deploy, o checkout mostra "Pagamentos em breve".
 - Chaves de teste: `npm run db:seed:keys` (códigos `TESTE-...`, source `teste-dev`). Rodar de novo depois de `db:seed:demo`, que recria os produtos e apaga pedidos e chaves de teste.
 - Supabase Auth: site_url e retornos configurados pela Management API (`SUPABASE_ACCESS_TOKEN` no `.env.local`). Modelos de e-mail em português só depois do SMTP próprio (Resend). Botão Google aparece com `NEXT_PUBLIC_GOOGLE_LOGIN=1`.
-- Falta (Fase 2): credenciais do Mercado Pago (Pix real + cartão com Card Payment Brick), Resend (SMTP do Supabase + e-mails de pedido), Google OAuth, alinhar `KEYS_ENCRYPTION_SECRET` da Vercel com o local.
+- E-mail de pagamento confirmado pronto (`src/features/orders/notify.ts`, API do Resend sem SDK). Não leva o código da chave: só o link do pedido. Sem `RESEND_API_KEY`, só registra no log.
+- Mercado Pago fica para o FINAL do projeto (decisão do dono, 06/12/2026): Pix real e cartão (Card Payment Brick) entram depois das outras fases.
+- Falta (Fase 2, depende do dono): chave do Resend (domínio, SMTP do Supabase, modelos em português), Google OAuth, autorizar alinhar `KEYS_ENCRYPTION_SECRET` da Vercel com o local.
 
 ## Armadilhas conhecidas
 
@@ -104,5 +106,6 @@ Estado atual: Fases 0 e 1 concluídas e no ar (merge na `main` em 05/12/2026). F
 
 - Projeto em `D:\rockgames` (fora do OneDrive). O disco C: está quase cheio: mantenha caches e arquivos pesados no D:.
 - Cache do npm em `D:\npm-cache`. Navegadores do Playwright em `D:\ms-playwright` (variável de usuário `PLAYWRIGHT_BROWSERS_PATH`).
-- Testes (Vitest) pelo PowerShell em `D:ockgames`: no Git Bash (`/d/rockgames`) o Vitest falha com "failed to find the current suite".
+- Testes (Vitest) pelo PowerShell em `D:
+ockgames`: no Git Bash (`/d/rockgames`) o Vitest falha com "failed to find the current suite".
 - O npm bloqueia scripts de instalação: depois de `npm ci`, rode `npm approve-scripts esbuild` se o Vitest ou o drizzle-kit reclamarem do esbuild.
