@@ -82,12 +82,12 @@ tests/
 3. Gestão: admin, área do cliente, cupons, ofertas relâmpago. Portão: Web Vitals na meta e checklist legal.
 4. Lançamento: e2e, SEO, LGPD, performance, go-live.
 
-Estado atual: Fase 1 (vitrine) em revisão no PR `feat/fase-1-vitrine` (05/12/2026). Fase 0 concluída, exceto a propagação do domínio.
+Estado atual: Fase 1 (vitrine) em revisão no PR `feat/fase-1-vitrine` (05/12/2026). Fase 0 concluída.
 
 - Fase 1 feita: home com hero de destaques, vitrines, `/jogos` com filtros na URL, `/plataforma/[slug]`, `/jogo/[slug]`, `/busca` com autocomplete (`/api/busca`), `/promocoes`, `/pre-venda`. Dados em `src/features/catalog/queries.ts`, com cache de 5 min (tag `catalog`) e estado vazio sem banco.
 - Catálogo de demonstração: `npm run db:seed:demo` (remove com `-- --limpar`). Preços ilustrativos, sem chaves. Apagar antes do lançamento.
 - Regras de preço de exibição em `src/features/catalog/pricing.ts`: Pix com 5% de desconto, até 6x sem juros (parcela mínima R$ 10). A confirmar com o dono.
-- Domínio: vicegamestc.com com nameservers da Vercel; a zona de DNS da Vercel ainda não foi ativada.
+- Domínio: vicegamestc.com no ar (05/12/2026) com Vercel DNS. A zona foi ativada pela API (`PATCH /v3/domains/vicegamestc.com` com `zone=true`), pois o painel não criava. Raiz redireciona (308) para www. Registro `A mail 192.185.211.76` (HostGator).
 - Falta (Fase 2): carrinho, checkout Pix/cartão, webhook, entrega da chave, e-mails.
 
 ## Armadilhas conhecidas
