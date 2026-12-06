@@ -43,7 +43,7 @@ export default async function AdminPedido({ params }: { params: Params }) {
   const data = await withDb(async (db) => {
     const [o] = (await db.execute(sql`
       select o.*, to_json(o.created_at) #>> '{}' as created, to_json(o.paid_at) #>> '{}' as paid,
-             u.email, pr.full_name, pr.cpf
+             u.email, pr.full_name, pr.cpf, (select c.code from coupons c where c.id = o.coupon_id) as coupon_code
       from orders o join auth.users u on u.id = o.user_id left join profiles pr on pr.id = o.user_id
       where o.id = ${id}`)) as unknown as {
       id: string;
@@ -57,6 +57,7 @@ export default async function AdminPedido({ params }: { params: Params }) {
       email: string;
       full_name: string | null;
       cpf: string | null;
+      coupon_code: string | null;
     }[];
     if (!o) return null;
     const items = (await db.execute(sql`
@@ -120,7 +121,16 @@ export default async function AdminPedido({ params }: { params: Params }) {
         <Card>
           <h2 className="mb-2 font-semibold">Valores</h2>
           <p className="text-sm text-muted">Subtotal: {formatBRL(Number(o.subtotal_cents))}</p>
-          <p className="text-sm text-muted">Desconto: {formatBRL(Number(o.discount_cents))}</p>
+          <p className="text-sm text-muted">
+            Desconto: {formatBRL(Number(o.discount_cents))}
+            {o.coupon_code && (
+              <>
+                {" "}
+                (cupom <span className="font-mono text-foreground">{o.coupon_code}</span>
+                {o.payment_method === "pix" ? " + Pix" : ""})
+              </>
+            )}
+          </p>
           <p className="font-semibold">
             Total ({o.payment_method.toUpperCase()}): {formatBRL(Number(o.total_cents))}
           </p>

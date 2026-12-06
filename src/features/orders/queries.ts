@@ -24,6 +24,8 @@ export type OrderView = {
   method: "pix" | "card";
   subtotalCents: number;
   discountCents: number;
+  /** Código do cupom usado, se houver. */
+  couponCode: string | null;
   totalCents: number;
   createdAt: string;
   paidAt: string | null;
@@ -43,7 +45,8 @@ export async function getOrder(orderId: string, userId: string): Promise<OrderVi
   return withDb(async (db) => {
     const [o] = (await db.execute(sql`
       select id, status, payment_method, subtotal_cents, discount_cents, total_cents,
-             to_json(created_at) #>> '{}' as created_at, to_json(paid_at) #>> '{}' as paid_at
+             to_json(created_at) #>> '{}' as created_at, to_json(paid_at) #>> '{}' as paid_at,
+             (select c.code from coupons c where c.id = orders.coupon_id) as coupon_code
       from orders where id = ${orderId} and user_id = ${userId}`)) as unknown as {
       id: string;
       status: OrderStatus;
@@ -53,6 +56,7 @@ export async function getOrder(orderId: string, userId: string): Promise<OrderVi
       total_cents: number;
       created_at: string;
       paid_at: string | null;
+      coupon_code: string | null;
     }[];
     if (!o) return null;
 
@@ -95,6 +99,7 @@ export async function getOrder(orderId: string, userId: string): Promise<OrderVi
       method: o.payment_method,
       subtotalCents: Number(o.subtotal_cents),
       discountCents: Number(o.discount_cents),
+      couponCode: o.coupon_code,
       totalCents: Number(o.total_cents),
       createdAt: o.created_at,
       paidAt: o.paid_at,

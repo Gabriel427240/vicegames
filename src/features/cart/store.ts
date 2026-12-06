@@ -10,11 +10,14 @@ import { MAX_LINES, MAX_QTY, type CartItem } from "./types";
  */
 type CartState = {
   items: CartItem[];
+  /** Cupom digitado (o servidor valida e calcula o desconto a cada orçamento). */
+  couponCode: string | null;
   /** true depois de ler o localStorage (evita divergência com o HTML do servidor). */
   hydrated: boolean;
   add: (productId: string, quantity?: number) => void;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
+  setCoupon: (code: string | null) => void;
   clear: () => void;
 };
 
@@ -24,6 +27,7 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      couponCode: null,
       hydrated: false,
       add: (productId, quantity = 1) =>
         set((s) => {
@@ -46,13 +50,14 @@ export const useCart = create<CartState>()(
         })),
       remove: (productId) =>
         set((s) => ({ items: s.items.filter((i) => i.productId !== productId) })),
-      clear: () => set({ items: [] }),
+      setCoupon: (code) => set({ couponCode: code }),
+      clear: () => set({ items: [], couponCode: null }),
     }),
     {
       name: "vice-carrinho",
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ items: s.items }),
+      partialize: (s) => ({ items: s.items, couponCode: s.couponCode }),
       skipHydration: true,
       onRehydrateStorage: () => () => useCart.setState({ hydrated: true }),
     },

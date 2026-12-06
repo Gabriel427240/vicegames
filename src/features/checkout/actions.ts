@@ -23,6 +23,7 @@ const placeOrderSchema = z.object({
     .refine((v) => v.split(/\s+/).length >= 2),
   cpf: z.string().refine(isValidCpf),
   acceptedTerms: z.literal(true),
+  couponCode: z.string().max(60).nullish(),
 });
 
 export type PlaceOrderResult =
@@ -34,6 +35,7 @@ export type PlaceOrderResult =
         | "dados"
         | "cpf-em-uso"
         | "carrinho"
+        | "cupom"
         | "estoque"
         | "indisponivel"
         | "cartao-em-breve"
@@ -46,7 +48,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!user?.email) return { ok: false, error: "login" };
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "dados" };
-  const { items, method, fullName } = parsed.data;
+  const { items, method, fullName, couponCode } = parsed.data;
   const cpf = cpfDigits(parsed.data.cpf);
 
   if (!paymentsEnabled()) return { ok: false, error: "indisponivel" };
@@ -63,7 +65,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     throw err;
   }
 
-  const order = await createOrder({ userId: user.id, items, method });
+  const order = await createOrder({ userId: user.id, items, method, couponCode });
   if (!order) return { ok: false, error: "indisponivel" };
   if (!order.ok) return { ok: false, error: order.reason, quote: "quote" in order ? order.quote : undefined };
 

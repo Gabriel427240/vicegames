@@ -112,7 +112,11 @@ export default async function PedidoPage({ params }: { params: Params }) {
         <dl className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
           {order.discountCents > 0 && (
             <div className="flex justify-between text-success">
-              <dt>Desconto no Pix</dt>
+              <dt>
+                {order.couponCode
+                  ? `Desconto (cupom ${order.couponCode}${order.method === "pix" ? " + Pix" : ""})`
+                  : "Desconto no Pix"}
+              </dt>
               <dd className="tabular-nums">− {formatBRL(order.discountCents)}</dd>
             </div>
           )}

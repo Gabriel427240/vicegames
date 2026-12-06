@@ -9,6 +9,7 @@ import { formatBRL } from "@/lib/utils/money";
 import { getQuote } from "../actions";
 import { useCart } from "../store";
 import { MAX_QTY, type Quote, type QuoteLine } from "../types";
+import { CouponField } from "./coupon-field";
 
 const ISSUE_TEXT: Record<NonNullable<QuoteLine["issue"]>, string> = {
   indisponivel: "Produto indisponível.",
@@ -17,10 +18,11 @@ const ISSUE_TEXT: Record<NonNullable<QuoteLine["issue"]>, string> = {
 };
 
 export function CartView() {
-  const { items, hydrated, setQuantity, remove } = useCart();
+  const { items, couponCode, hydrated, setQuantity, remove, setCoupon } = useCart();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const request = useRef(0);
 
   // Pede o orçamento ao servidor sempre que o carrinho muda.
@@ -33,11 +35,16 @@ export function CartView() {
     }
     const id = ++request.current;
     setLoading(true);
-    getQuote(items)
+    getQuote(items, couponCode)
       .then((q) => {
         if (id !== request.current) return;
         setFailed(q === null);
         setQuote(q);
+        // Cupom recusado: mostra o motivo e tira o código do carrinho.
+        if (q?.couponError) {
+          setCouponMsg(q.couponError);
+          setCoupon(null);
+        }
         // Some do carrinho o que não existe mais e ajusta quantidades ao estoque.
         if (q) {
           for (const removedId of q.removed) remove(removedId);
@@ -48,7 +55,7 @@ export function CartView() {
       })
       .catch(() => id === request.current && setFailed(true))
       .finally(() => id === request.current && setLoading(false));
-  }, [items, hydrated, remove, setQuantity]);
+  }, [items, couponCode, hydrated, remove, setQuantity, setCoupon]);
 
   if (!hydrated || (loading && !quote)) {
     return (
@@ -86,7 +93,7 @@ export function CartView() {
   }
 
   const outOfStock = quote.lines.some((l) => l.issue === "sem-estoque");
-  const savings = quote.subtotalCents - quote.pixTotalCents;
+  const savings = quote.totalCents - quote.pixTotalCents;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
@@ -194,6 +201,12 @@ export function CartView() {
             <dt className="text-muted">Subtotal</dt>
             <dd className="tabular-nums">{formatBRL(quote.subtotalCents)}</dd>
           </div>
+          {quote.coupon && (
+            <div className="flex justify-between text-success">
+              <dt>Cupom {quote.coupon.code}</dt>
+              <dd className="tabular-nums">− {formatBRL(quote.coupon.discountCents)}</dd>
+            </div>
+          )}
           <div className="flex justify-between text-success">
             <dt>Desconto no Pix</dt>
             <dd className="tabular-nums">− {formatBRL(savings)}</dd>
@@ -207,11 +220,22 @@ export function CartView() {
             </span>
           </p>
           <p className="text-right text-sm text-muted">
-            ou {formatBRL(quote.subtotalCents)} no cartão
+            ou {formatBRL(quote.totalCents)} no cartão
             {quote.installments.count > 1 &&
               ` em até ${quote.installments.count}x de ${formatBRL(quote.installments.valueCents)} sem juros`}
           </p>
         </div>
+
+        <CouponField
+          applied={quote.coupon}
+          error={couponMsg}
+          busy={loading}
+          onApply={(code) => {
+            setCouponMsg(null);
+            setCoupon(code);
+          }}
+          onRemove={() => setCoupon(null)}
+        />
 
         {quote.blocked ? (
           <Button size="lg" disabled className="w-full">

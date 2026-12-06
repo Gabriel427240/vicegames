@@ -20,6 +20,7 @@ const ERRORS: Record<Failure, string> = {
   dados: "Confira os dados destacados e aceite os termos.",
   "cpf-em-uso": "Este CPF já está ligado a outra conta. Entre com a conta original ou fale com o suporte.",
   carrinho: "Preços ou estoque mudaram. Revise o carrinho antes de pagar.",
+  cupom: "O cupom não vale mais.",
   estoque: "Uma das chaves acabou de ser vendida. Revise o carrinho.",
   indisponivel: "Os pagamentos ainda não estão abertos. Volte em breve!",
   "cartao-em-breve": "Pagamento com cartão chega em breve. Por enquanto, use o Pix.",
@@ -38,7 +39,7 @@ export function CheckoutForm({
   cardEnabled: boolean;
 }) {
   const router = useRouter();
-  const { items, hydrated, clear } = useCart();
+  const { items, couponCode, hydrated, clear, setCoupon } = useCart();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [method, setMethod] = useState<"pix" | "card">("pix");
   const [name, setName] = useState(defaultName);
@@ -56,8 +57,8 @@ export function CheckoutForm({
       router.replace("/carrinho");
       return;
     }
-    void getQuote(items).then(setQuote);
-  }, [hydrated, items, router]);
+    void getQuote(items, couponCode).then(setQuote);
+  }, [hydrated, items, couponCode, router]);
 
   const nameOk = name.trim().split(/\s+/).length >= 2 && name.trim().length >= 5;
   const cpfOk = isValidCpf(cpf);
@@ -71,7 +72,7 @@ export function CheckoutForm({
       return;
     }
     startTransition(async () => {
-      const res = await placeOrder({ items, method, fullName: name, cpf, acceptedTerms: true });
+      const res = await placeOrder({ items, method, fullName: name, cpf, acceptedTerms: true, couponCode });
       if (res.ok) {
         placed.current = true;
         router.push(`/pedido/${res.orderId}`);
@@ -88,7 +89,8 @@ export function CheckoutForm({
     return <div className="h-96 animate-pulse rounded-2xl bg-surface" aria-busy="true" />;
   }
 
-  const total = method === "pix" ? quote.pixTotalCents : quote.subtotalCents;
+  const total = method === "pix" ? quote.pixTotalCents : quote.totalCents;
+  const couponProblem = quote.couponError ?? (error === "cupom" ? ERRORS.cupom : null);
   const fieldClass = (invalid: boolean) =>
     cn(
       "h-12 w-full rounded-md border bg-surface px-4 text-base outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-brand/40",
@@ -179,7 +181,7 @@ export function CheckoutForm({
               title="Cartão de crédito"
               detail={
                 cardEnabled
-                  ? `${formatBRL(quote.subtotalCents)} em até ${quote.installments.count}x sem juros`
+                  ? `${formatBRL(quote.totalCents)} em até ${quote.installments.count}x sem juros`
                   : "Em breve"
               }
             />
@@ -203,10 +205,16 @@ export function CheckoutForm({
           ))}
         </ul>
         <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
+          {quote.coupon && (
+            <p className="flex justify-between text-success">
+              <span>Cupom {quote.coupon.code}</span>
+              <span className="tabular-nums">− {formatBRL(quote.coupon.discountCents)}</span>
+            </p>
+          )}
           {method === "pix" && (
             <p className="flex justify-between text-success">
               <span>Desconto no Pix</span>
-              <span className="tabular-nums">− {formatBRL(quote.subtotalCents - quote.pixTotalCents)}</span>
+              <span className="tabular-nums">− {formatBRL(quote.totalCents - quote.pixTotalCents)}</span>
             </p>
           )}
           <p className="flex items-baseline justify-between">
@@ -232,7 +240,25 @@ export function CheckoutForm({
           </span>
         </label>
 
-        {error && (
+        {couponProblem && couponCode && (
+          <div role="alert" className="flex flex-col items-start gap-2 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+            <span>
+              Cupom {couponCode}: {couponProblem}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setCoupon(null);
+                if (error === "cupom") setError(null);
+              }}
+              className="min-h-9 font-semibold underline"
+            >
+              Continuar sem o cupom
+            </button>
+          </div>
+        )}
+
+        {error && error !== "cupom" && (
           <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
             {ERRORS[error]}{" "}
             {(error === "carrinho" || error === "estoque") && (
