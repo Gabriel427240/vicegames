@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Upload } from "lucide-react";
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { importKeys, revokeKeys, type ImportResult } from "../key-actions";
 import { Field, inputClass } from "../ui";
@@ -15,6 +15,15 @@ function Feedback({ state }: { state: ImportResult | null }) {
   );
 }
 
+/** Envia sem o reset automático do React 19: em caso de erro, os campos continuam preenchidos. */
+function keepValues(action: (fd: FormData) => void) {
+  return (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  };
+}
+
 export function ImportKeysForm({ productId }: { productId: string }) {
   const [state, action, pending] = useActionState(importKeys, null);
   const form = useRef<HTMLFormElement>(null);
@@ -23,7 +32,7 @@ export function ImportKeysForm({ productId }: { productId: string }) {
   }, [state]);
 
   return (
-    <form ref={form} action={action} className="flex flex-col gap-4">
+    <form ref={form} onSubmit={keepValues(action)} className="flex flex-col gap-4">
       <input type="hidden" name="productId" value={productId} />
       <Field
         label="Chaves (uma por linha)"
@@ -76,7 +85,7 @@ export function ImportKeysForm({ productId }: { productId: string }) {
 export function RevokeKeysForm({ productId }: { productId: string }) {
   const [state, action, pending] = useActionState(revokeKeys, null);
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form onSubmit={keepValues(action)} className="flex flex-col gap-3">
       <input type="hidden" name="productId" value={productId} />
       <Field
         label="Chaves a revogar (uma por linha)"

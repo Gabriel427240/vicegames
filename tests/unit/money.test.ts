@@ -44,3 +44,18 @@ describe("installmentValue", () => {
     expect(installmentValue(12000, 12)).toBe(1000);
   });
 });
+
+describe("parseBRL", () => {
+  it("entende formatos brasileiros e com ponto decimal", async () => {
+    const { parseBRL, centsToInput } = await import("@/lib/utils/money");
+    expect(parseBRL("199,90")).toBe(19990);
+    expect(parseBRL("R$ 1.299,90")).toBe(129990);
+    expect(parseBRL("1299.9")).toBe(129990);
+    expect(parseBRL("50")).toBe(5000);
+    expect(parseBRL("")).toBeNull();
+    expect(parseBRL("abc")).toBeNull();
+    expect(parseBRL("1,999")).toBeNull();
+    expect(centsToInput(19990)).toBe("199,90");
+    expect(centsToInput(null)).toBe("");
+  });
+});
