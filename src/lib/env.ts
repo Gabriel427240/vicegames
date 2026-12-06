@@ -93,3 +93,12 @@ function parse<T extends z.ZodType>(schema: T, input: unknown, label: string): z
   }
   return result.data;
 }
+
+/** Só o segredo de cifragem das chaves (servidor). */
+export function keysEncryptionSecret(): string {
+  if (typeof window !== "undefined") {
+    throw new Error("keysEncryptionSecret() não pode ser usado no navegador.");
+  }
+  return parse(serverSchema.pick({ KEYS_ENCRYPTION_SECRET: true }), process.env, "chaves")
+    .KEYS_ENCRYPTION_SECRET;
+}
