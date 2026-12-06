@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { withDb } from "@/db";
+import { notifyOrderPaid } from "@/features/orders/notify";
 import { cancelOrder, fulfillOrder, recordPayment } from "@/features/orders/service";
 import { getGateway } from "@/lib/payments";
 import { verifyWebhookSignature } from "@/lib/payments/mercadopago";
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
 
     if (payment.status === "approved") {
       const result = await fulfillOrder(orderId, payment.amountCents);
+      await notifyOrderPaid(orderId, result);
       if (result === "valor-divergente" || result === "sem-estoque") {
         console.error(`[webhook] pedido ${orderId}: ${result} (revisar manualmente)`);
       }

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { withDb } from "@/db";
 import { getUser } from "@/features/auth/session";
 import { cartItemsSchema, type Quote } from "@/features/cart/types";
+import { notifyOrderPaid } from "@/features/orders/notify";
 import { cancelOrder, createOrder, fulfillOrder, recordPayment } from "@/features/orders/service";
 import { decryptKeySql } from "@/lib/crypto/keys";
 import { canSimulate, getGateway, paymentsEnabled } from "@/lib/payments";
@@ -118,7 +119,8 @@ export async function simulateApproval(orderId: string): Promise<{ ok: boolean }
   await withDb((db) =>
     db.execute(sql`update payments set status = 'approved', updated_at = now() where order_id = ${orderId} and gateway = 'simulado'`),
   );
-  await fulfillOrder(orderId, Number(order.total_cents));
+  const result = await fulfillOrder(orderId, Number(order.total_cents));
+  await notifyOrderPaid(orderId, result);
   return { ok: true };
 }
 
